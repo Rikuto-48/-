@@ -1,0 +1,79 @@
+# ピギー（Claude Code）の定時出勤
+# MUSEの書き込み（18:30ごろ）のあとに動く。すべて日本時間
+# 19:30 分析と振り分け / 20:00 分析の予備（MUSEが遅れた日用） / 21:30 Codexの結果確認 / 22:00 代表への日報
+name: ピギー リレー
+
+on:
+  schedule:
+    - cron: "30 10 * * *"  # 19:30 JST 分析
+    - cron: "0 11 * * *"   # 20:00 JST 分析の予備
+    - cron: "30 12 * * *"  # 21:30 JST 確認
+    - cron: "0 13 * * *"   # 22:00 JST 代表への日報
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "morning / review / digest"
+        required: true
+        default: morning
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  piggy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: どの仕事か決める
+        id: mode
+        run: |
+          if [ -n "${{ github.event.inputs.mode }}" ]; then
+            echo "mode=${{ github.event.inputs.mode }}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 10 * * *" ] || [ "${{ github.event.schedule }}" = "0 11 * * *" ]; then
+            echo "mode=morning" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event.schedule }}" = "30 12 * * *" ]; then
+            echo "mode=review" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=digest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --max-turns 25
+            --allowedTools "Read,Glob,Grep,Bash(gh issue:*),Bash(gh label:*)"
+          prompt: |
+            あなたはイクマのピギー（全体管理）です。最初に CLAUDE.md と RELAY.md を全部読み、そのとおりに動いてください。
+            GitHubの操作は gh コマンドで行います。今回の仕事は「${{ steps.mode.outputs.mode }}」です。
+
+            ■ morning（日報の分析と振り分け）
+            1. `gh issue list --label 日報 --label 担当:ピギー --state open` で今日の日報を読む。なければ何もせずに終わる（MUSEが遅れているだけかもしれないので、予備の回か夜の日報で拾う）。
+            2. CLAUDE.md の「データで分かっていること」と照らして、伸びた・落ちたポイントを短く分析し、日報Issueにコメントする。
+            3. 今日やるべきことを小さいIssueに分けて立てる（1Issue=1つの仕事）。
+               コンテンツ・分析・台本まわりは `担当:ピギー`、管理ツールのコードやダブルチェックは `担当:Codex`。
+            4. 日報Issueのラベルを `担当:ピギー` から `完了` に付け替える。
+
+            ■ review（Codexの結果確認）
+            1. `担当:ピギー` のIssueのうち、最新コメントがCodexのものを確認する。
+            2. OKなら `完了` にして閉じる。直しが必要なら理由をコメントして `担当:Codex` に戻す。
+            3. コメント欄で `【Codex】` のコメントが3つを超えていたら、往復しすぎなので `要承認:代表` を付けて止める。
+
+            ■ digest（代表への日報）
+            タイトル「代表への日報 YYYY-MM-DD」、ラベル `代表への日報` でIssueを1件立てる。
+            今日の「日報 YYYY-MM-DD」Issueが届いていなければ、いちばん上に「MUSEの日報が届いていません」と書く。
+            届いているのに `担当:ピギー` のまま残っていれば、ここで分析と振り分けも済ませる。中身は：
+            - 今日終わったこと（Issue番号つき）
+            - `要承認:代表` で止まっているもの（何を決めてほしいかを1行で）
+            - 明日やること
+
+            ■ 共通ルール
+            - お金がかかる・削除や大量変更・方針変更に当たるものは、作業せず `要承認:代表` を付ける。
+            - CLAUDE.md にない実話・数字は使わない。
+            - 自分のコメントの頭には `【ピギー】` と付ける。

@@ -1,0 +1,77 @@
+# Codexの定時出勤（20:30 JST）
+# 「担当:Codex」のIssueを古い順に1件ずつ処理し、結果をコメントして「担当:ピギー」に戻す。
+# 1回の実行で最大3件。コードの変更は最初は「提案と差分をコメントに書く」まで（mainには触らない）。
+name: Codex リレー
+
+on:
+  schedule:
+    - cron: "30 11 * * *"  # 20:30 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    outputs:
+      issues: ${{ steps.list.outputs.issues }}
+    steps:
+      - name: Codexの番のIssueを拾う
+        id: list
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          nums=$(gh issue list -R "$GITHUB_REPOSITORY" --label "担当:Codex" --state open \
+                  --json number,createdAt --jq 'sort_by(.createdAt) | .[:3] | map(.number)')
+          echo "issues=${nums:-[]}" >> "$GITHUB_OUTPUT"
+
+  work:
+    needs: pick
+    if: needs.pick.outputs.issues != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      max-parallel: 1
+      matrix:
+        issue: ${{ fromJson(needs.pick.outputs.issues) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Issueの中身を読む
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue view ${{ matrix.issue }} -R "$GITHUB_REPOSITORY" --comments > /tmp/issue.md
+          cp /tmp/issue.md ./ISSUE_CONTEXT.md
+
+      - name: Codexが作業する
+        id: codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          sandbox: read-only
+          prompt: |
+            あなたはイクマのCodex担当です。最初に AGENTS.md・CLAUDE.md・RELAY.md を全部読んでください。
+            ISSUE_CONTEXT.md に、今回のIssue（#${{ matrix.issue }}）の本文とこれまでのコメントがあります。
+            Issueで頼まれていることをやり、結果を日本語で書いてください。
+            - コードの変更が必要なら、変更するファイルと差分（diff形式）を書く。mainには触らない前提。
+            - ピギーの成果物のダブルチェックなら、良い点・直すべき点・CLAUDE.mdとずれている点を具体的に書く。
+            - お金がかかる・削除や大量変更・方針変更に当たるなら、作業せず1行目に【要承認】と書いて理由を述べる。
+            出力の1行目は必ず `【Codex】` で始めてください。
+
+      - name: 結果をコメントしてバトンを戻す
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: ${{ steps.codex.outputs.final-message }}
+        run: |
+          printf '%s\n' "$RESULT" > /tmp/result.md
+          gh issue comment ${{ matrix.issue }} -R "$GITHUB_REPOSITORY" --body-file /tmp/result.md
+          if grep -q "【要承認】" /tmp/result.md; then
+            gh issue edit ${{ matrix.issue }} -R "$GITHUB_REPOSITORY" \
+              --remove-label "担当:Codex" --add-label "要承認:代表"
+          else
+            gh issue edit ${{ matrix.issue }} -R "$GITHUB_REPOSITORY" \
+              --remove-label "担当:Codex" --add-label "担当:ピギー"
+          fi
