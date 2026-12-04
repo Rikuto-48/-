@@ -1,0 +1,35 @@
+{
+  "market": [
+    {
+      "id": "baseline",
+      "url": "https://note.com/calm_deer2844",
+      "note": "公開記事と2026-12-01のダッシュボードを照合。初心者の5ステップ252PV、自宅筋トレ99PV、継続体験談36PVで4スキと1コメント。累計の参考値。",
+      "capturedAt": "2026-12-01T08:53:15.634Z",
+      "status": "recorded"
+    },
+    {
+      "id": "market",
+      "url": "https://note.com/yossy_life_note/n/n301ddede17f0",
+      "note": "noteの公開例に初心者向けマシン中心のメニューがある。調べた人が次に迷う場面として、混雑で予定種目が使えない場合を検証する。需要規模は未確認。",
+      "capturedAt": "2026-12-01T08:53:15.742Z",
+      "status": "recorded"
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "筋力トレーニングには、マシンを使う運動だけでなく、自分の体重を負荷にする運動も含まれます。",
+      "location": "根拠を確認した情報 1",
+      "source": {
+        "id": "mhlw",
+        "url": "https://www.mhlw.go.jp/content/001194020.pdf#page=19",
+        "title": "健康づくりのための身体活動・運動ガイド2023",
+        "checkedOn": "2026-12-01",
+        "authority": "厚生労働省",
+        "location": "19ページ「筋力トレーニングについて」",
+        "supportedStatement": "筋力トレーニングには、マシンを使う運動だけでなく、自分の体重を負荷にする運動も含まれます。",
+        "reviewed": true
+      }
+    }
+  ],
+  "method": "人が新規企画素材を入力し、ローカルで出力。外部APIなし。出典の代表確認は模擬操作。"
+}

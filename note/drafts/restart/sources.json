@@ -1,0 +1,20 @@
+{
+  "market": [
+    {
+      "id": "baseline",
+      "url": "https://note.com/calm_deer2844",
+      "note": "公開記事と2026-12-01のダッシュボードを照合。初心者の5ステップ252PV、自宅筋トレ99PV、継続体験談36PVで4スキと1コメント。累計の参考値。",
+      "capturedAt": "2026-12-01T08:53:15.634Z",
+      "status": "recorded"
+    },
+    {
+      "id": "market",
+      "url": "https://note.com/yossy_life_note/n/n301ddede17f0",
+      "note": "noteの公開例に初心者向けマシン中心のメニューがある。調べた人が次に迷う場面として、混雑で予定種目が使えない場合を検証する。需要規模は未確認。",
+      "capturedAt": "2026-12-01T08:53:15.742Z",
+      "status": "recorded"
+    }
+  ],
+  "evidence": [],
+  "method": "人が新規企画素材を入力し、ローカルで出力。外部APIなし。出典の代表確認は模擬操作。"
+}
