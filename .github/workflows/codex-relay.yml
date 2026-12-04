@@ -54,7 +54,8 @@ jobs:
           sandbox: read-only
           prompt: |
             あなたはイクマのCodex担当です。最初に AGENTS.md・CLAUDE.md・RELAY.md を全部読んでください。
-            ISSUE_CONTEXT.md に、今回のIssue（#${{ matrix.issue }}）の本文とこれまでのコメントがあります。
+            このリポジトリのルート(カレントディレクトリ)にある ISSUE_CONTEXT.md というファイルに、今回のIssue（#${{ matrix.issue }}）の本文とこれまでのコメントが、すでにすべて書き出されています。このファイルをファイル読み取りで開いて読んでください。
+            `gh`コマンドやGitHub APIで情報を取りに行く必要はありません(sandboxはread-onlyで、認証情報もありません)。ISSUE_CONTEXT.mdの一番上が本文、その下が各コメントです。ファイルの先頭(本文)を読み落とさないよう注意してください。
             Issueで頼まれていることをやり、結果を日本語で書いてください。
             - コードの変更が必要なら、変更するファイルと差分（diff形式）を書く。mainには触らない前提。
             - ピギーの成果物のダブルチェックなら、良い点・直すべき点・CLAUDE.mdとずれている点を具体的に書く。
