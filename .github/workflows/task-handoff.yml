@@ -69,12 +69,11 @@ jobs:
 
             if (idx === sequence.length - 1) {
               await github.rest.issues.removeLabel({ owner, repo, issue_number, name: `担当:${currentRole}` }).catch(() => {});
-              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['フェーズ:投稿済み'] });
+              await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['担当:ピギー'] });
               await github.rest.issues.createComment({
                 owner, repo, issue_number,
-                body: `✅ 最終工程(${currentRole})まで完了しました。`,
+                body: `🔁 ハンドオフ: 制作の最終工程(${currentRole})が完了し、**ピギーの最終確認**に進みました。`,
               });
-              await github.rest.issues.update({ owner, repo, issue_number, state: 'closed', state_reason: 'completed' });
               return;
             }
 
