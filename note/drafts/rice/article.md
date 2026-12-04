@@ -14,4 +14,4 @@
 
 次の一食で、ご飯の量だけ測ってみる。
 
-無料の食事管理シートは[イクマの公式LINE](https://oa5gifm7.autosns.app/line)から受け取れます。
+「3種目だけ」のメニュー表は[イクマの公式LINE](https://oa5gifm7.autosns.app/line)から受け取れます。
