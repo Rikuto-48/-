@@ -1,0 +1,41 @@
+{
+  "brief": {
+    "id": "lunch",
+    "title": "昼休みの外食を記録し忘れたら、店を出る前の一言から",
+    "cover": "外食の記録が続かない",
+    "subtitle": "店を出る前に一言",
+    "free": true,
+    "problem": "仕事の昼休みは短く、外食の記録を夜に回すと忘れる",
+    "intent": "外食の後に思い出す手間を減らす",
+    "researchIds": [
+      "baseline"
+    ],
+    "intro": "昼に食べたものを夜まとめて記録しようとして、メニューを思い出せない。まずは細かい記録を後回しにして、会計のあとに料理名だけ入れる形を試してみてください。",
+    "steps": [
+      "スマホのメモに「今日の昼」という欄を作り、すぐ開けるところに置く。",
+      "店を出る前に、料理名と覚えておきたい一言だけ入れる。例は「定食、ご飯は少なめ」。",
+      "書けなかった日は空欄のままにし、次の昼食から戻る。見覚えのない量を無理に記入しない。"
+    ]
+  },
+  "price": 0,
+  "cta": "無料の食事管理シートは[イクマの公式LINE](https://oa5gifm7.autosns.app/line)から受け取れます。",
+  "brandHash": "64c95f56c516b648da3154d335ea65691c49078ec8d308603b5db83a317dd920",
+  "planVersion": "2cada2be289fb01201e36561da418dc5925819923dbbb44da87e8479f43d2b65",
+  "version": "25bb5b9caa14d0b84b26676e529c362e8c56c42b558908af2f6be6dd284f8b72",
+  "report": {
+    "status": "review",
+    "reasons": [
+      "note専用CTAが未承認"
+    ],
+    "citations": [],
+    "editorialReview": "機械検査は補助。主張の漏れ、科学的妥当性、理念との整合は代表の確認が必要"
+  },
+  "cost": {
+    "yen": 0,
+    "provider": "local-template",
+    "externalRequests": 0,
+    "seconds": 0.22401117099999998
+  },
+  "status": "review",
+  "sandbox": true
+}

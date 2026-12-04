@@ -1,0 +1,28 @@
+{
+  "price": 0,
+  "cta": "無料の食事管理シートは[イクマの公式LINE](https://oa5gifm7.autosns.app/line)から受け取れます。",
+  "brandHash": "64c95f56c516b648da3154d335ea65691c49078ec8d308603b5db83a317dd920",
+  "planVersion": "6039d020826f367e8f37d135bd988d992fc7585f3616209750881576b70278b1",
+  "version": "ac4ebc80b9704bde97295f942ecb9b837e3c8ced7220838444ba1848b0cd3887",
+  "report": {
+    "status": "awaiting",
+    "ruleSet": "v4.1-local-1",
+    "sourceCommit": "ca9699f4444f3dc29abd716438aaf1bf8f385442",
+    "checks": [
+      "原本ハッシュ一致",
+      "原本第4章の実話と確認済み原稿素材を対応",
+      "具体的な行動を3つ提示",
+      "生理学的な効果・期間・個別数値の主張なし",
+      "公式LINEと無料特典の導線を確認"
+    ],
+    "humanReview": "公開前の最終確認は代表。デモの承認に公開権限はありません。"
+  },
+  "cost": {
+    "yen": 0,
+    "provider": "local-template",
+    "externalRequests": 0,
+    "seconds": 0.481646476
+  },
+  "status": "awaiting",
+  "sandbox": true
+}
