@@ -43,8 +43,18 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh issue view ${{ matrix.issue }} -R "$GITHUB_REPOSITORY" --comments > /tmp/issue.md
-          cp /tmp/issue.md ./ISSUE_CONTEXT.md
+          # gh issue view --comments はこのリポジトリで空ファイルを返すことがあるため、
+          # REST API (gh api) で本文とコメントを直接取得して組み立てる
+          {
+            echo "# Issue #${{ matrix.issue }}"
+            echo
+            gh api "repos/$GITHUB_REPOSITORY/issues/${{ matrix.issue }}" --jq '"## タイトル\n" + .title + "\n\n## 本文\n" + (.body // "(本文なし)")'
+            echo
+            echo "## コメント"
+            gh api "repos/$GITHUB_REPOSITORY/issues/${{ matrix.issue }}/comments" --paginate --jq '.[] | "\n---\n" + .created_at + " " + .user.login + ":\n" + .body'
+          } > ./ISSUE_CONTEXT.md
+          echo "--- ISSUE_CONTEXT.md のサイズ ---"
+          wc -c ./ISSUE_CONTEXT.md
 
       - name: Codexが作業する
         id: codex
