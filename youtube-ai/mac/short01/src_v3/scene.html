@@ -23,7 +23,7 @@ text{font-family:"Noto Sans CJK JP";}
 <g id="world"></g>
 <g id="ui"></g>
 </svg>
-<script>
+<script>window.R1=true;
 const NS="http://www.w3.org/2000/svg";
 function el(tag,attrs,parent,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!==undefined)e.textContent=txt;if(parent)parent.appendChild(e);return e;}
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -312,7 +312,10 @@ window.render=function(t){
   el('rect',{x:-600,y:-400,width:2280,height:2900,fill:'url(#vign)'},world);
  }
  if(t>=TA.edits0&&t<TA.edits1){
-  if(window.R1){} else placeholder(U,t,'Editsの書き出し画面(約'+(TA.edits1-TA.edits0).toFixed(1)+'秒)',['手元のM1 Air(Edits macOS版)の録画を重ねる','①画質表示(2K・60fps) → ②エクスポート','→ ③準備・進捗の画面','秒数の表示は映さない','素材:12_短尺_実画面素材リスト.md の R-1'],'#ffb347');
+  if(window.R1){ el('rect',{x:0,y:0,width:1080,height:1920,fill:'#101820'},U);
+   for(let i=0;i<24;i++) el('line',{x1:i*90-((t*60)%90),y1:0,x2:i*90-((t*60)%90)-400,y2:1920,stroke:'#18242f',"stroke-width":30},U);
+   const st=t<TA.edits0+0.8?'① 画質:2K・60fps':(t<TA.edits0+1.3?'② エクスポート':'③ 書き出し中');
+   bigText(U,[st],1120,1,58,'#ffffff','#e08a2b'); } else placeholder(U,t,'Editsの書き出し画面(約'+(TA.edits1-TA.edits0).toFixed(1)+'秒)',['手元のM1 Air(Edits macOS版)の録画を重ねる','①画質表示(2K・60fps) → ②エクスポート','→ ③準備・進捗の画面','秒数の表示は映さない','素材:12_短尺_実画面素材リスト.md の R-1'],'#ffb347');
   smallNote(U,'実演機:MacBook Air(M1, 2020)/メモリ8GB',250,prog(t,TA.edits0,TA.edits0+.3));
   smallNote(U,'書き出し画面の例です。現行機の性能比較ではありません',1230,prog(t,TA.edits0,TA.edits0+.3));
  }
