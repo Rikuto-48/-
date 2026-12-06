@@ -75,3 +75,9 @@
 | S-06 | YouTubeでは明らかに架空の2D映像単体は開示不要。AI生成音楽は開示例として明記されているため、BGM制作方法を最終版で確認し、該当する場合はStudioのAIの使用を「はい」。Instagramはリアルに聞こえる合成音声・写実的な生成映像が開示対象。この版の投稿設定は合成音声を維持する場合にAI情報ラベルを付ける運用とする。キャプションは「会話シーンはオリジナルの2Dアニメーション、ナレーションは音声合成」など制作実態に合わせる。 https://support.google.com/youtube/answer/14328491 ・ https://about.fb.com/news/2024/04/metas-approach-to-labeling-ai-generated-content-and-manipulated-media/ |
 | S-08 | 音声モデルNIT ATR503 M001の配布元COPYINGはCC BY 3.0。商用を一律に禁じる条件なし。出力音声の扱いを明記する条項は確認できていないため、掲載時は「音声合成：Open JTalk / HTS Voice NIT ATR503 M001（HTS Working Group、CC BY 3.0、ピッチ・エコー加工あり）」とライセンスURLを両方の投稿文に添える運用。 https://sources.debian.org/src/hts-voice-nitech-jp-atr503-m001/1.05-8/COPYING ・ https://creativecommons.org/licenses/by/3.0/ |
 | S-09 | READMEと台本を照合。実画面の差し込みは18.05〜23.10秒と23.10〜27.40秒。27.40秒以降も28.05秒まで音声が残るとREADMEにあるので、台本の「台詞なし」と揃える。MP4の全編視聴とv1の確認は保留。 |
+
+## F. 短尺01 v1の照合（2026-12-06）
+
+- S-10：voice.pyでMMDAgent_Example-1.8のtakumi_happy.htsvoiceとmei_normal.htsvoiceを確認。配布プロジェクト https://mmdagent.sourceforge.io/ と公開クレジット例 https://docs.yeonhong.studio/en/yeonhong/voice/credits は既存の著作者・CC BY 3.0表記と整合。実際に取得したアーカイブ内の各モデルのCOPYING原文は未照合。概要欄・キャプションのクレジットは維持し、ライセンスURLと併せて配布元URLを入れる。広島弁の聞こえ方は聴取未確認。
+- S-11：GitHub上のMP4ヘッダーで30.0秒・1080×1920・映像900フレーム・AVC/AACを確認。READMEとtimeline.jsonはEdits 19.30〜23.10秒、公式比較 23.10〜28.00秒で一致。最後の字幕の指定は28.68秒まで、保存CTAは28.00秒開始。0.68秒の重なりを意図として台本に書くか、CTAを28.68秒以降にずらす。MP4の全編視聴と最終実画面の照合は保留。
+- S-12：キャプションの制作方法の記載はREADMEと整合。Instagramでは合成音声を維持する場合は投稿画面のAI情報をオンにする運用。YouTubeは架空と分かる2D映像単体で開示不要。実在人物を模倣しない合成音声・プログラム合成BGMについては、最終版の実音とBGMの作り方を確認してStudioの開示設定を判断。 https://support.google.com/youtube/answer/14328491 ・ https://about.fb.com/news/2024/04/metas-approach-to-labeling-ai-generated-content-and-manipulated-media/
