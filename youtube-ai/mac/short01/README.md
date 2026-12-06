@@ -1,6 +1,49 @@
 # 短尺01「初めてのMac、Air・Pro・Neoのどれから見ればいい?」制作物
 
-作成:2026-12-06 / 状態:**v0(実画面の素材の差し込み前・Codex確認前)**。公開は代表の判断待ち
+更新:2026-12-06 / 状態:**v1(実画面の素材の差し込み前・Codex確認前)**。公開は代表の判断待ち
+
+## v1(現行)
+
+| ファイル | 内容 |
+|---|---|
+| `short01_v1_素材差し込み前.mp4` | 30.0秒、1080×1920(9:16)、30fps、H.264+AAC、約 -14 LUFS |
+| `字幕_v1.srt` | 会話の字幕(焼き込み済みと同じ) |
+| `audio/ナレーションのみ_v1.wav`・`audio/全体ミックス_v1.wav` | 声だけ/声+効果音+BGM |
+| `voice_test/店員の声_試作_ABC.mp4` | 冒頭の声の試作3案(A=加工なし、B=語尾調整、C=抑揚強め)。v1はBを仮採用 |
+| `src_v1/` | 再書き出し用:`voice.py`(声の生成と抑揚の調整)、`timeline.json`(台詞・ラベル・枠の秒数)、`scene.html`・`render.js`(絵と動き)、`mix.py`(音) |
+
+v0からの変更:
+- アドバイス役を、広島県出身という設定の人間型AI店員(架空。紺のシャツ×オレンジのエプロン、右耳と名札に小さなシアンの光)に変更。初心者は標準語
+- 台詞・秒数は `../10_短尺_台本_Air_Pro_Neo.md` の「v1 台本」(秒数は `src_v1/timeline.json` が正)
+- 声:Open JTalk の HTS voice「Takumi(happy)」(店員)と「Mei(normal)」(初心者)。MMDAgent Project Team/名古屋工業大学、CC BY 3.0。店員は WORLD(pyworld)で語尾の抑揚を調整
+- Editsの差し込み枠の説明を、Codexの確認結果(画質表示→エクスポート→進捗)に合わせた
+
+差し込み枠(v1):
+- R-1 Editsの書き出し画面:**19.3〜23.1秒**
+- R-2 Apple公式の比較ページ:**23.1〜28.0秒**
+- 重ねる位置はどちらも点線の枠(上から310px〜1190px、左右60px内側)。枠の上下の注意書きは隠さない
+- 素材が届いたら、このセッションで `scene.html` に画面録画を組み込み、書き出し直す(完成版は `short01_v1.mp4` の予定)
+
+弱点:
+- 合成音声なので、広島弁らしさは語尾の上げ下げと言い回しで出している。アクセントそのものは標準語寄り。不自然なら、店員の声だけりくとが録る案がある
+- VOICEVOX(音を1つずつ高さを調整できる無料の読み上げソフト)は、このセッションではコンテナ起動が権限確認で止まり、使えていない
+
+再書き出し:
+
+```bash
+apt-get install -y open-jtalk open-jtalk-mecab-naist-jdic fonts-noto-cjk
+```
+
+```bash
+pip install pyworld soundfile
+```
+
+- 声のモデル(Takumi・Mei)は MMDAgent_Example-1.8 の `Voice/` に入っている(SourceForge の MMDAgent プロジェクトから入手)。`voice.py` の `V` をその場所に合わせる
+- `python3 voice.py` → `node render.js full 0 900` → `python3 mix.py mix.wav voice_only.wav` → ffmpeg で結合(下の v0 の手順と同じ)
+
+---
+
+# v0(ロボット版・過去の記録)
 
 ## ファイル
 
