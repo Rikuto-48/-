@@ -81,3 +81,9 @@
 - S-10：voice.pyでMMDAgent_Example-1.8のtakumi_happy.htsvoiceとmei_normal.htsvoiceを確認。配布プロジェクト https://mmdagent.sourceforge.io/ と公開クレジット例 https://docs.yeonhong.studio/en/yeonhong/voice/credits は既存の著作者・CC BY 3.0表記と整合。実際に取得したアーカイブ内の各モデルのCOPYING原文は未照合。概要欄・キャプションのクレジットは維持し、ライセンスURLと併せて配布元URLを入れる。広島弁の聞こえ方は聴取未確認。
 - S-11：GitHub上のMP4ヘッダーで30.0秒・1080×1920・映像900フレーム・AVC/AACを確認。READMEとtimeline.jsonはEdits 19.30〜23.10秒、公式比較 23.10〜28.00秒で一致。最後の字幕の指定は28.68秒まで、保存CTAは28.00秒開始。0.68秒の重なりを意図として台本に書くか、CTAを28.68秒以降にずらす。MP4の全編視聴と最終実画面の照合は保留。
 - S-12：キャプションの制作方法の記載はREADMEと整合。Instagramでは合成音声を維持する場合は投稿画面のAI情報をオンにする運用。YouTubeは架空と分かる2D映像単体で開示不要。実在人物を模倣しない合成音声・プログラム合成BGMについては、最終版の実音とBGMの作り方を確認してStudioの開示設定を判断。 https://support.google.com/youtube/answer/14328491 ・ https://about.fb.com/news/2024/04/metas-approach-to-labeling-ai-generated-content-and-manipulated-media/
+
+## G. 短尺01 v2の照合（2026-12-06）
+
+- S-13：scene.htmlと投稿文面に球団名・ロゴ・背番号の使用は確認されず、赤い無地の観戦服として描画。球団名を会話で観戦先として説明する場合と、チャンネル名・アイコン等で出所や提携を示すように使う場合は判断が異なる。現行デザインで制作を継続できる。ロゴや公式ユニフォーム意匠の追加は、完成デザインと用途を別に確認する。特許庁 https://www.jpo.go.jp/system/laws/rule/kaisetu/h26/document/tokkyo_kaisei26_36/04syou.pdf
+- S-14：v2台本とtimeline.jsonで実画面はEdits 18.10〜22.00秒、Apple 22.00〜27.31秒。最後の台詞の終端は27.16秒、保存画面への切り替えは27.31秒（0.15秒後）。scene.htmlではCTA時に会話字幕を非表示にする。開始台詞の句読点（台本「！」、画面用「。」）等の軽微な差あり。MP4の取得は確認。全編の視聴・聴取および差し込み後の検証は未実施。
+- S-10・S-12：投稿文面にTakumi・Meiの配布元URLとCC BY 3.0へのリンクを確認。配布データ内のライセンス原文確認は引き続き保留。InstagramのAI情報とYouTubeの最終設定はF節の方針を適用する。本文のNeo正式表記の確認待ち記述は整理可能。
