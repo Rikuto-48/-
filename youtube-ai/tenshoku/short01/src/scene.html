@@ -277,7 +277,7 @@ function memoClose(U,t){ const fin=prog(t,TA.memo0,TA.memo0+.25)*(1-prog(t,TA.me
  el('text',{x:540,y:390,"text-anchor":"middle","font-size":48,"font-weight":900,fill:'#1d2733'},cg,'今の仕事で一番しんどいこと');
  el('text',{x:220,y:520,"font-size":40,"font-weight":700,fill:'#d42a2f'},cg,'1行で:');
  el('line',{x1:360,y1:530,x2:910,y2:530,stroke:'#9aa7b2',"stroke-width":4,"stroke-dasharray":'14 10'},cg);
- // pencil scribble (no words) drawn while "一行で書いてみんさい"
+ // pencil scribble (no words) drawn while "1行で書いてみんさい"
  const w=prog(t,TA.o4b,TA.o4b+1.6); if(w>0){ let d='M370,515'; const n=Math.floor(28*w); for(let k=1;k<=n;k++){ d+=` L${370+k*19},${515+((k%2)?-16:4)+Math.sin(k)*4}`; }
    el('path',{d:d,stroke:'#2a4fa0',"stroke-width":5,fill:'none',"stroke-linejoin":'round'},cg);
    const px=370+n*19, py=505; const pg=el('g',{transform:`translate(${px},${py}) rotate(35)`},cg);

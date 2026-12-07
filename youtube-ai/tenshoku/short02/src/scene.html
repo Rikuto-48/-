@@ -203,14 +203,14 @@ function person(g,x,y,s,st){ // from behind, y=floor
  el('ellipse',{cx:-80,cy:-975,rx:12,ry:22,fill:'#e8c3a0'},up); el('ellipse',{cx:80,cy:-975,rx:12,ry:22,fill:'#e8c3a0'},up);
 }
 
-function sub(ui,line,t){ // bottom subtitle
- const u=clamp((t-line.s)/0.15,0,1); const p=el('g',{opacity:u},ui);
- const rows=line.txt.split('\n'); const fs=54; const h=rows.length*74+56; const y0=1390-h/2;
- el('rect',{x:70,y:y0,width:940,height:h,rx:30,fill:'#ffffff',opacity:0.94,filter:'url(#shadow)'},p);
+function sub(ui,line,t){ // bottom subtitle, kept clear of Shorts buttons (right) and title area (bottom)
+ const u=clamp((t-line.s)/0.12,0,1); const p=el('g',{opacity:u},ui);
+ const rows=line.txt.split('\n'); const fs=50; const h=rows.length*68+44; const y0=1340-h/2;
+ el('rect',{x:50,y:y0,width:840,height:h,rx:28,fill:'#ffffff',opacity:0.95,filter:'url(#shadow)'},p);
  const tagc=line.who==='初'?'#c4a06a':'#d42a2f'; const tag=line.who==='初'?'若手':'おっちゃん';
- el('rect',{x:100,y:y0-30,width:150,height:56,rx:28,fill:tagc},p);
- el('text',{x:175,y:y0+9,"text-anchor":"middle","font-size":32,"font-weight":700,fill:'#fff'},p,tag);
- rows.forEach((r,i)=>el('text',{x:540,y:y0+80+i*74,"text-anchor":"middle","font-size":fs,"font-weight":700,fill:'#1d2733'},p,r));
+ el('rect',{x:76,y:y0-28,width:150,height:52,rx:26,fill:tagc},p);
+ el('text',{x:151,y:y0+8,"text-anchor":"middle","font-size":30,"font-weight":700,fill:'#fff'},p,tag);
+ rows.forEach((r,i)=>el('text',{x:470,y:y0+70+i*68,"text-anchor":"middle","font-size":fs,"font-weight":700,fill:'#1d2733'},p,r));
 }
 function bigText(ui,rows,y,op,fs,fill,stroke){ if(op<=0)return; const p=el('g',{opacity:op},ui);
  rows.forEach((r,i)=>{el('text',{x:540,y:y+i*(fs*1.25),"text-anchor":"middle","font-size":fs,"font-weight":900,fill:'none',stroke:stroke,"stroke-width":fs*0.22,"stroke-linejoin":'round'},p,r);
@@ -312,7 +312,7 @@ window.render=function(t){
  el('rect',{x:-600,y:-400,width:2280,height:2900,fill:'url(#vign)'},world);
  memoPanel(U,t);
  if(t<TA.turn0){ bigText(U,['仕事を辞める前に','まず決める3つ'],260,t<0.25?prog(t,0,0.25):1,96,'#ffffff','#1d2733'); }
- if(t>=TA.cta){ bigText(U,['保存して、','辞める前に見返そ'],1290,prog(t,TA.cta+.05,TA.cta+.4),96,'#ffffff','#e0457b'); }
+ if(t>=TA.cta){ bigText(U,['保存して、','辞める前に見返そ'],1290,prog(t,TA.cta+.05,TA.cta+.4),80,'#ffffff','#e0457b'); }
  LINES.forEach((l,i)=>{ const nx=i+1<LINES.length?LINES[i+1].s:99; if(t>=l.s&&t<=l.e+0.25&&t<nx&&t<TA.cta) sub(U,l,t); });
 };
 </script></body></html>
