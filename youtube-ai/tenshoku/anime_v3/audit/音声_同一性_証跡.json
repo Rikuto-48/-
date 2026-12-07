@@ -1,0 +1,80 @@
+{
+ "作成": "audit_voice.py",
+ "説明": "短尺01の声と、原画アニメ10秒テストの声が同じものかを確かめる記録",
+ "音声モデル": {
+  "Voice/takumi/takumi_happy.htsvoice": {
+   "sha256": "d96f34309f3ea83322c0cff53aa43362e42680db350f966ce0a660a3a1292794",
+   "bytes": 3005414
+  },
+  "Voice/mei/mei_normal.htsvoice": {
+   "sha256": "b19e8e5ddef4d9d9559d654f395818e2bb3c0bbdbbca533f96086de21ac5db2b",
+   "bytes": 2221416
+  },
+  "Voice/takumi/COPYRIGHT.txt": {
+   "sha256": "23ddfdb0e289b80e16fa90430c96bd412fa91ae096b9063f085725f0eea49562",
+   "bytes": 2911
+  },
+  "Voice/takumi/README.txt": {
+   "sha256": "331f1e3e8389ac60fbc932192c49b4283ed0e1c3a238c67253d0a6f696012c10",
+   "bytes": 4590
+  },
+  "Voice/mei/COPYRIGHT.txt": {
+   "sha256": "c18c9ff78ecc9ab0d01b85cfe4bcb4fa013b495488fa02284ba2948b1747ad70",
+   "bytes": 2911
+  },
+  "Voice/mei/README.txt": {
+   "sha256": "7c0f015e80ac1391cb8c05149df0ac35d43a98c1ac876904cabbc06f0b1f235a",
+   "bytes": 4588
+  },
+  "MMDAgent_Example-1.8.zip(配布ファイル)": {
+   "sha256": "f702f2109a07dca103c7b9a5123a25c6dda038f0d7fcc899ff0281d07e873a63",
+   "bytes": 30293611,
+   "入手元": "https://sourceforge.net/projects/mmdagent/files/MMDAgent_Example/MMDAgent_Example-1.8/MMDAgent_Example-1.8.zip/download"
+  }
+ },
+ "道具の版": {
+  "open_jtalk": "Version 1.10 (http://open-jtalk.sourceforge.net/)",
+  "パッケージ": [
+   "libhtsengine1 1.10-7build1",
+   "open-jtalk 1.11-5",
+   "open-jtalk-mecab-naist-jdic 1.11-5"
+  ],
+  "pyworld": "0.3.5"
+ },
+ "音声合成の設定": {
+  "台本ファイル": "short01/src/tts.py",
+  "sha256": "c2f00daa73b166cdae360bcbaaf2263df2585ce0049695562a24490b2a731ab7",
+  "おっちゃん": "takumi_happy.htsvoice",
+  "若手": "mei_normal.htsvoice",
+  "辞書": "/var/lib/mecab/dic/open-jtalk/naist-jdic",
+  "注意": "声の高さ・抑揚・速さは tts.py の中で pyworld を使って加工している(短尺01と同じ)"
+ },
+ "ファイルのハッシュ(sha256)": {
+  "short01/audio/voice_only.wav": "6b28d8d20dfeac66ab22e7b0f3ef552fe27cabfc6e8fe54d249928a8f57a5b23",
+  "short01/audio/mix.wav": "10d04d8f199c2e05cd86a88a4cb840f86ed1fc8ff78aa2f6f6c8d8173bd9ae11",
+  "anime_v3/audio/source_tts/b1.wav": "b04bdd078274159e9fd6140ac22ca9615eb7699c24a0de096b6c224393976814",
+  "anime_v3/audio/source_tts/o2a.wav": "1ac65376bcdf119478e4e609246c9b4f7d41228f39d89b5b2a62741e65812e42",
+  "anime_v3/audio/source_tts/o2b.wav": "1ac4caaf98ade925ed964dde5d8cef90d6b685941332f8dc8f15bf52593ce98e",
+  "anime_v3/audio/source_tts/b1.lab": "0d59dc9f07f910639adef4e44c41b23ddbb1d33ef745ce16617adc8699680a8f",
+  "anime_v3/audio/source_tts/o2a.lab": "873797c7252f50fde8fd39f85ceaff5537c4e0e3ee94ab6e76e515602aca4947",
+  "anime_v3/audio/source_tts/o2b.lab": "39e0186d985fcc98384e0e7fa888721007f0064093824e14166694e84cfc180e",
+  "anime/src/lab/b1.lab": "0d59dc9f07f910639adef4e44c41b23ddbb1d33ef745ce16617adc8699680a8f",
+  "anime/src/lab/o2a.lab": "873797c7252f50fde8fd39f85ceaff5537c4e0e3ee94ab6e76e515602aca4947",
+  "anime/src/lab/o2b.lab": "39e0186d985fcc98384e0e7fa888721007f0064093824e14166694e84cfc180e",
+  "anime_v3/audio/voice10.wav": "d5e492ab404b76f455777bcca6b273aff802e5fbf1df77dd0daa0e4de3b9cc21",
+  "anime_v3/audio/mix10.wav": "dfa291d7fd870588a4f627ecb6045b683649b3bcc101e2479155dfcf986efb49",
+  "試写/02_原画アニメ_会話テスト10秒_縦.mp4": "7e1c21786174c25d195025bd67633f9f383df1ab1c24fca7f137058056b10c5d",
+  "試写/02_原画アニメ_会話テスト10秒_横.mp4": "53c2c3fa83ef159e7414554d40110adef7f856ea85436d1310001cb2ccba76ca"
+ },
+ "照合": {
+  "voice10 と short01 の voice_only(0〜7.85秒)の相関": 1.0,
+  "b1.wav と short01 voice_only(0.15秒から)の相関": 0.999998,
+  "o2a.wav と short01 voice_only(4.05秒から)の相関": 1.0,
+  "o2b.wav と short01 voice_only(4.85秒から)の相関": 0.999999,
+  "b1.lab が v1アニメ(anime/src/lab)と同じ": true,
+  "o2a.lab が v1アニメ(anime/src/lab)と同じ": true,
+  "o2b.lab が v1アニメ(anime/src/lab)と同じ": true,
+  "試写/02_原画アニメ_会話テスト10秒_縦.mp4 の音声のずれ(ミリ秒)": 0,
+  "試写/02_原画アニメ_会話テスト10秒_横.mp4 の音声のずれ(ミリ秒)": 0
+ }
+}
