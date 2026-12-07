@@ -1,5 +1,6 @@
 # 基準原画からキャラクターを切り抜き、パーツ(体・頭・手)と口・目の差分素材を作る。
-# 入力:../../原画/基準原画_バナー_v1.webp(変更しない) 出力:../parts/*.png, ../parts/rig_auto.json
+# 入力:../../原画/基準原画_バナー_v1.webp と、rig.json の src にある追加原画(どちらも変更しない)
+# 出力:../parts/*.png, ../parts/rig_auto.json(基準原画の部品の作り方は前回から変えていない)
 import cv2, numpy as np, json, os, sys
 HERE=os.path.dirname(os.path.abspath(__file__))
 SRC=os.path.join(HERE,'../../原画/基準原画_バナー_v1.webp')
@@ -59,6 +60,7 @@ def nonskin_region(img,roi,grow=3):
 
 auto={}
 for name,R in RIG['chars'].items():
+    if 'src' in R: continue          # 追加原画は下の make_from_rgba で作る
     x0,x1=R['xrange']; img=im[:,x0:x1].copy(); h,w=img.shape[:2]
     sil=silhouette(x0,x1)
     for ex in R.get('exclude',[]):
@@ -145,4 +147,68 @@ for name,R in RIG['chars'].items():
     cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headA))
     auto[name]={'mouthL':L,'mouthR':Rr,'eyes':eyes,'size':[w,h]}
     print(name,'mouth corners',L,Rr,'hand px',int((hand>0).sum()))
+
+def make_from_rgba(name,R):
+    """追加原画(背景が透明)から部品を作る。輪郭は原画の透明度をそのまま使う。
+    原画の透明度は人物の内側でも 250〜254(少し透ける)、背景にも 1〜5 の薄い値があるので、
+    10以下を0、240以上を255 に直線でのばす(縁のなめらかさは残る)。色は変えない。"""
+    raw=cv2.imread(os.path.join(HERE,'../../原画/',R['src']),cv2.IMREAD_UNCHANGED)
+    img=raw[...,:3].copy(); h,w=img.shape[:2]
+    sil=np.clip((raw[...,3].astype(np.float32)-10)/(240-10)*255,0,255).astype(np.uint8)
+    img[sil==0]=0
+    head=poly_mask((h,w),R['head'])
+    nk=R['neck_blend']; yy=np.arange(h)[:,None].astype(np.float32)
+    ramp=np.clip((nk[1]-yy)/(nk[1]-nk[0]),0,1)
+    rgba=lambda c,a: np.dstack([c,np.clip(a,0,255).astype(np.uint8)])
+    headA=head.astype(np.float32)/255*ramp*sil
+    # 体:頭の形の中で首より上だけを抜く(襟や肩は体に残す)
+    cut=np.where(yy<nk[0],head.astype(np.float32)/255,0.0)
+    bodyA=sil.astype(np.float32)*(1-cut)
+    cv2.imwrite(f'{OUT}/{name}_silhouette.png',sil)
+    cv2.imwrite(f'{OUT}/{name}_body.png',rgba(img,bodyA))
+    cv2.imwrite(f'{OUT}/{name}_head.png',rgba(img,headA))
+    x0,y0,x1,y1=R['mouth_roi']; ent={'size':[w,h]}
+    if R.get('mouth_mode')=='line':
+        # 口が閉じた絵:口の線(黒い線)だけを取り出す。開くときはこの線を縦にのばす(歯や舌は描かない)
+        v=cv2.cvtColor(img,cv2.COLOR_BGR2HSV)[...,2]; d=np.zeros((h,w),np.uint8)
+        d[y0:y1,x0:x1]=(v[y0:y1,x0:x1]<110).astype(np.uint8)
+        n,lab,st,_=cv2.connectedComponentsWithStats(d,connectivity=8)
+        k=1+np.argmax(st[1:,cv2.CC_STAT_AREA]); core=(lab==k).astype(np.uint8)*255
+        mm=cv2.GaussianBlur(cv2.dilate(core,np.ones((3,3),np.uint8)),(0,0),0.7)
+        ys,xs=np.where(core>0); top=[[int(x),int(ys[xs==x].min())] for x in range(xs.min(),xs.max()+1) if (xs==x).any()]
+        bot=[[int(x),int(ys[xs==x].max())] for x in range(xs.min(),xs.max()+1) if (xs==x).any()]
+        ent['line_top']=top; ent['line_bot']=bot
+        closed=img.copy()
+    else:
+        mm=nonskin_region(img,R['mouth_roi'],3)
+        mm=cv2.morphologyEx(mm,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
+        closed=cv2.inpaint(img,cv2.dilate(mm,np.ones((5,5),np.uint8)),11,cv2.INPAINT_TELEA)
+        fm=cv2.GaussianBlur(cv2.dilate((mm>0).astype(np.float32),np.ones((5,5),np.uint8)),(0,0),1.0)[...,None]
+        closed=(img*(1-fm)+closed*fm).astype(np.uint8)     # 線の縁(にじみ)まで埋めて、うすい輪郭が残らないように
+    ys,xs=np.where(mm>40)
+    ent['mouthL']=[int(xs.min()),int(ys[xs==xs.min()].mean())]; ent['mouthR']=[int(xs.max()),int(ys[xs==xs.max()].mean())]
+    cv2.imwrite(f'{OUT}/{name}_mouth.png',rgba(img,mm))
+    eyes=[]
+    for i,e in enumerate(R.get('eye_rois',[])):
+        em=nonskin_region(img,e,3)
+        ys2,xs2=np.where(em>0); top={};bot={}
+        for x in range(xs2.min(),xs2.max()+1):
+            c=ys2[xs2==x]
+            if len(c): top[x]=int(c.min()); bot[x]=int(c.max())
+        cv2.imwrite(f'{OUT}/{name}_eye{i}.png',rgba(img,em))
+        ring=(cv2.dilate(em,np.ones((11,11),np.uint8))>0)&(em==0)
+        hs2=cv2.cvtColor(closed,cv2.COLOR_BGR2HSV); sk=ring&(hs2[...,2]>150)&(hs2[...,1]>40)&(hs2[...,1]<175)
+        skin=np.median(closed[sk],axis=0)
+        ce=cv2.inpaint(closed,cv2.dilate(em,np.ones((7,7),np.uint8)),9,cv2.INPAINT_TELEA).astype(np.float32)
+        ce=ce*0.35+skin*0.65
+        fm=cv2.GaussianBlur(cv2.dilate((em>0).astype(np.float32),np.ones((5,5),np.uint8)),(0,0),1.2)[...,None]
+        closed=(closed*(1-fm)+ce*fm).astype(np.uint8)
+        eyes.append({'top':[[x,top[x]] for x in sorted(top)],'bot':[[x,bot[x]] for x in sorted(bot)]})
+    ent['eyes']=eyes
+    cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headA))
+    print(name,'mouth corners',ent['mouthL'],ent['mouthR'],'eyes',len(eyes))
+    return ent
+
+for name,R in RIG['chars'].items():
+    if 'src' in R: auto[name]=make_from_rgba(name,R)
 json.dump(auto,open(f'{OUT}/rig_auto.json','w'),ensure_ascii=False)

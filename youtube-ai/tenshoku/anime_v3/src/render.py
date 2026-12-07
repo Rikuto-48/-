@@ -1,12 +1,16 @@
 # 基準原画(ラスター)を部品に分けて動かす描画プログラム。
 # 使い方:python3 render.py 9x16 out.mp4   /   python3 render.py 16x9 out.mp4
 #        python3 render.py 9x16 still.png 4.3   (その秒のコマを1枚だけ書き出す)
+#        --script 台本.json で台本を変えられる(省略時は script10.json = 改善版と同じ)
 import cv2, numpy as np, json, os, sys, subprocess, wave
 from PIL import Image, ImageDraw, ImageFont
 HERE=os.path.dirname(os.path.abspath(__file__)); P=os.path.join(HERE,'../parts/')
 RIG=json.load(open(os.path.join(HERE,'rig.json'),encoding='utf-8'))['chars']
 AUTO=json.load(open(P+'rig_auto.json'))
-SCRIPT=json.load(open(os.path.join(HERE,'script10.json'),encoding='utf-8'))
+_SC='script10.json'
+if '--script' in sys.argv: _i=sys.argv.index('--script'); _SC=sys.argv[_i+1]; del sys.argv[_i:_i+2]
+SCRIPT=json.load(open(_SC if os.path.isabs(_SC) else os.path.join(HERE,_SC),encoding='utf-8'))
+ROLE=lambda n: RIG[n].get('role',n)      # 追加原画のキャラクターは、台詞・音声の上では元の役(oji / waka)
 VIS=json.load(open(os.path.join(HERE,'../../anime/src/visemes.json')))   # v1と同じ口の形データ(音素の時間)
 FPS=30; DUR=SCRIPT['duration']; FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 
@@ -64,7 +68,8 @@ def sweat(img,x,y,r,op):
 
 class Char:
     def __init__(s,name):
-        s.n=name; s.R=RIG[name]; s.A=AUTO[name]; s.x0=s.R['xrange'][0]
+        s.n=name; s.R=RIG[name]; s.A=AUTO[name]; s.x0=s.R['xrange'][0] if 'xrange' in s.R else 0
+        s.role=ROLE(name); s.px=s.R.get('px',1.0)
         s.body=load(f'{name}_body.png'); s.head=load(f'{name}_head.png'); s.plate=load(f'{name}_head_plate.png')
         s.mouth=load(f'{name}_mouth.png'); s.hand=load(f'{name}_hand.png') if 'hand' in s.R else None
         s.eyes=[load(f'{name}_eye{i}.png') for i in range(len(s.A['eyes']))]
@@ -75,9 +80,16 @@ class Char:
         loc=lambda p:(p[0]-s.x0,p[1])
         s.brows=[loc(b) for b in s.R['brows']]; s.jaw=s.R['jaw']; s.jc=loc(s.jaw['center'])
         s.hp=loc(s.R['head_pivot']); s.handp=loc(s.R['hand_pivot']) if 'hand_pivot' in s.R else None
+        if s.R.get('mouth_mode')=='line':
+            # 口が閉じた原画:口の線の上端(列ごと)。開くときはここを支点に線を下へのばす
+            tp=np.array(s.A['line_top'],np.float32); bt=np.array(s.A['line_bot'],np.float32)
+            s.lx0=int(tp[0,0]); s.lx1=int(tp[-1,0]); s.ltop=tp[:,1]; s.lthick=float(np.median(bt[:,1]-tp[:,1]+1))
+            mm=s.mouth; core=mm[...,3]>0.9; s.lcol=np.median(mm[...,:3][core]/mm[...,3:4][core],axis=0).astype(np.float32)   # 口の線の色
     def face(s,mo,blink,brow,worry):
         t,sx=float(np.clip(mo[0],0,1)),float(mo[1])
         img=s.plate.copy()
+        if s.R.get('mouth_mode')=='line': return s.face_line(img,t,blink,brow)
+        t=max(t,s.R.get('min_open',0.0))   # 追加原画の若手:口を開けた絵なので、閉じきらずに小さく開けたままにする(線を描き足さない)
         img=local_warp(img,[(s.jc[0],s.jc[1],0,-(1-t)*s.jaw['lift'],s.jaw['rx']*0.55,s.jaw['ry']*0.6)])
         # 閉じた口の線(口角どうしを結ぶ、ほほえみの形)
         sag=s.c*0.16*(1-1.3*worry); pts=[]   # 困っているときは口角が上がらない形
@@ -85,7 +97,7 @@ class Char:
             p=(1-k)**2*s.L+2*(1-k)*k*((s.L+s.R2)/2+s.nv*sag*2)+k**2*s.R2; pts.append(p)
         pts=(np.array(pts)*8).astype(np.int32)
         a=np.zeros(img.shape[:2],np.float32); cv2.polylines(a,[pts],False,1.0,3,cv2.LINE_AA,shift=3)
-        a=a[...,None]*img[...,3:4]*float(1-ease(t/0.22)); col=np.array([0.14,0.11,0.13],np.float32)
+        a=a[...,None]*img[...,3:4]*float(1-ease(t/0.22))*(1.0 if s.R.get('closed_line',True) else 0.0); col=np.array([0.14,0.11,0.13],np.float32)
         img[...,:3]=img[...,:3]*(1-a)+col*a
         if t>0.04:
             U=np.stack([s.u,s.nv],1); M=U@np.diag([sx,t])@U.T
@@ -98,26 +110,11 @@ class Char:
                 mw=cv2.remap(mw,X,Y-d,cv2.INTER_CUBIC)
             mw[...,3:4]*=img[...,3:4]; mw[...,:3]*=img[...,3:4]
             img=over(img,mw)
-        for i,E in enumerate(s.eyes):
-            top=np.array(s.A['eyes'][i]['top'],np.float32); bot=np.array(s.A['eyes'][i]['bot'],np.float32)
-            if blink<0.15 and worry<0.05: img=over(img,E)
-            elif blink<0.15:   # 困り顔:上まぶたを少し下げる(原画の目を下側に向けて少しだけ縮める)
-                yb=float(bot[:,1].mean()); f=1-0.16*worry
-                M=np.array([[1,0,0],[0,f,yb*(1-f)]],np.float32)
-                img=over(img,cv2.warpAffine(E,M,(s.w,s.h),flags=cv2.INTER_CUBIC))
-            elif blink<0.85:
-                yb=float(bot[:,1].mean()); f=0.45
-                M=np.array([[1,0,0],[0,f,yb*(1-f)]],np.float32)
-                img=over(img,cv2.warpAffine(E,M,(s.w,s.h),flags=cv2.INTER_CUBIC))
-            else:
-                yc=top[:,1]+0.62*(bot[:,1]-top[:,1]); q=np.stack([top[:,0],yc],1)
-                q=q[2:-2] if len(q)>8 else q
-                a=np.zeros(img.shape[:2],np.float32)
-                cv2.polylines(a,[(q*8).astype(np.int32)],False,1.0,3 if i==1 else 2,cv2.LINE_AA,shift=3)
-                a=a[...,None]; img[...,:3]=img[...,:3]*(1-a)+np.array([0.12,0.1,0.12],np.float32)*a
+        s.blink_eyes(img,blink,worry)
         bw=[]
+        bs=s.R.get('brow_sigma',[28,14])
         for i,(bx,by) in enumerate(s.brows):
-            bw.append((bx,by,0,-brow,28,14))
+            bw.append((bx,by,0,-brow*s.px,bs[0],bs[1]))
         if worry>0 and 'worry' in s.R:
             for (bx,by,dx,dy) in s.R['worry']: bw.append((bx-s.x0,by,dx*worry,dy*worry,12,10))
             # 口角を少し下げる(笑って見えないように)
@@ -125,10 +122,51 @@ class Char:
         img=local_warp(img,bw)
         if worry>0.3 and 'sweat' in s.R: img=sweat(img,s.R['sweat'][0]-s.x0,s.R['sweat'][1],s.R['sweat'][2],min(1,(worry-0.3)/0.4))
         return img
+    def blink_eyes(s,img,blink,worry):
+        for i,E in enumerate(s.eyes):
+            top=np.array(s.A['eyes'][i]['top'],np.float32); bot=np.array(s.A['eyes'][i]['bot'],np.float32)
+            if blink<0.15 and worry<0.05: over(img,E)
+            elif blink<0.15:   # 困り顔:上まぶたを少し下げる(原画の目を下側に向けて少しだけ縮める)
+                yb=float(bot[:,1].mean()); f=1-0.16*worry
+                M=np.array([[1,0,0],[0,f,yb*(1-f)]],np.float32)
+                over(img,cv2.warpAffine(E,M,(s.w,s.h),flags=cv2.INTER_CUBIC))
+            elif blink<0.85:
+                yb=float(bot[:,1].mean()); f=0.45
+                M=np.array([[1,0,0],[0,f,yb*(1-f)]],np.float32)
+                over(img,cv2.warpAffine(E,M,(s.w,s.h),flags=cv2.INTER_CUBIC))
+            else:
+                yc=top[:,1]+0.62*(bot[:,1]-top[:,1]); q=np.stack([top[:,0],yc],1)
+                tr=s.R.get('lid_trim',0.0); k=max(2,int(len(q)*tr))   # 目尻・目頭のまつげの先は閉じ線に入れない
+                q=q[k:-k] if len(q)>8 else q
+                a=np.zeros(img.shape[:2],np.float32)
+                cv2.polylines(a,[(q*8).astype(np.int32)],False,1.0,max(2,int(round((3 if i==1 else 2)*s.R.get('lid_w',1.0)))),cv2.LINE_AA,shift=3)
+                a=a[...,None]; img[...,:3]=img[...,:3]*(1-a)+np.array([0.12,0.1,0.12],np.float32)*a
+        return img
+    def face_line(s,img,t,blink,brow):
+        """口が閉じた原画(追加原画のおっちゃん)の口パク。
+        あごを少し下げ、口の線の下側を下へ広げる(真ん中ほど大きく、口角はそのまま)。
+        広げた部分は原画の口の線と同じ色でぬる。歯・舌・口の中の赤など、原画にない色や形は描き足さない。"""
+        if t>0.03:
+            img=local_warp(img,[(s.jc[0],s.jc[1],0,t*s.jaw['lift'],s.jaw['rx']*0.55,s.jaw['ry']*0.6)])
+            op=t*s.R['mouth_open_px']; xs=np.arange(s.lx0,s.lx1+1,dtype=np.float32)
+            xc=(s.lx0+s.lx1)/2; hw=(s.lx1-s.lx0)/2
+            wgt=np.clip(1-((xs-xc)/hw)**2,0,1)**0.8
+            top=s.ltop+s.lthick*0.5; low=s.ltop+s.lthick*0.5+op*wgt
+            pts=np.concatenate([np.stack([xs,top],1),np.stack([xs[::-1],low[::-1]],1)])
+            y0=int(s.ltop.min())-3; y1=int(low.max())+5; ss=4
+            a=np.zeros(((y1-y0)*ss,(s.lx1-s.lx0+1)*ss),np.float32)
+            cv2.fillPoly(a,[((pts-[s.lx0,y0])*ss).astype(np.int32)],1.0,cv2.LINE_AA)
+            a=cv2.resize(a,(s.lx1-s.lx0+1,y1-y0),interpolation=cv2.INTER_AREA)
+            a=np.clip(cv2.GaussianBlur(a,(0,0),0.5),0,1)[...,None]
+            sub=img[y0:y1,s.lx0:s.lx1+1]; sub[...,:3]=sub[...,:3]*(1-a)+s.lcol*sub[...,3:4]*a
+        s.blink_eyes(img,blink,0.0)
+        bs=s.R.get('brow_sigma',[28,14])
+        img=local_warp(img,[(bx,by,0,-brow*s.px,bs[0],bs[1]) for bx,by in s.brows])
+        return img
     def draw(s,st):
         """st:状態(口・まばたき・眉・頭の角度・手など)→ 原画と同じ大きさの乗算済みRGBA"""
         cv=np.zeros((s.h,s.w,4),np.float32)
-        br=1+st.get('breath',1.0)*0.005*np.sin(2*np.pi*st['t']/3.1+(0 if s.n=='oji' else 1.7))
+        br=1+st.get('breath',1.0)*0.005*np.sin(2*np.pi*st['t']/3.1+(0 if s.role=='oji' else 1.7))
         Mb=np.array([[1,0,0],[0,br,s.h*(1-br)]],np.float32)
         over(cv,cv2.warpAffine(s.body,Mb,(s.w,s.h),flags=cv2.INTER_LINEAR))
         f=s.face(st['mouth'],st['blink'],st['brow'],st['worry'])
@@ -213,23 +251,24 @@ def blink_at(times,t):
         if 0<=k<6: return [0.5,1,1,0.6,0.3,0.1][int(k)]
     return 0.0
 def act(name,t):
-    A=SCRIPT['acting'][name]; fi=int(min(len(ENV)-1,t*FPS)); e=ENV[fi] if speaking(name,t) else 0
+    A=SCRIPT['acting'][name]; fi=int(min(len(ENV)-1,t*FPS)); role=ROLE(name); px=RIG[name].get('px',1.0)
+    e=ENV[fi] if speaking(role,t) else 0
     st={'t':t,'blink':blink_at(A.get('blinks',[]),t),'brow':0.0,'worry':0.0,'head_ang':0.0,'head_dx':0.0,'head_dy':0.0,'hand_ang':0.0,'hand_sc':1.0}
     idle=A.get('idle_mouth',0.15)
     for ev in A.get('laugh',[]):
         if ev[0]<=t<=ev[1]: idle=1.0
-    st['mouth']=mouth_state(name,t,idle)
+    st['mouth']=mouth_state(role,t,idle)
     for ev in A.get('brow',[]): st['brow']+=ev[2]*env(t,ev[0],ev[1],0.08,0.25)
     for ev in A.get('worry',[]): st['worry']+=ev[2]*env(t,ev[0],ev[1],0.2,0.3)
-    sway=np.sin(2*np.pi*t*0.45+(0 if name=='oji' else 2))
+    sway=np.sin(2*np.pi*t*0.45+(0 if role=='oji' else 2))
     amp=A.get('head_amp',1.0)
-    st['head_ang']=A.get('tilt',0)+amp*(0.6*sway+(1.0*np.sin(2*np.pi*t*1.3) if speaking(name,t) else 0))
-    st['head_dy']=-4*e+1.2*sway
+    st['head_ang']=A.get('tilt',0)+amp*(0.6*sway+(1.0*np.sin(2*np.pi*t*1.3) if speaking(role,t) else 0))
+    st['head_dy']=(-4*e+1.2*sway)*px
     for ev in A.get('nod',[]):
         k=(t-ev)/0.45
-        if 0<=k<=1: st['head_dy']+=6*np.sin(np.pi*k); st['head_ang']+=1.5*np.sin(np.pi*k)
+        if 0<=k<=1: st['head_dy']+=6*px*np.sin(np.pi*k); st['head_ang']+=1.5*np.sin(np.pi*k)
     for ev in A.get('laugh',[]):
-        if ev[0]<=t<=ev[1]: st['head_dy']+=2.5*abs(np.sin(2*np.pi*4*(t-ev[0]))); st['head_ang']+=-2*env(t,ev[0],ev[1],0.15,0.3)
+        if ev[0]<=t<=ev[1]: st['head_dy']+=2.5*px*abs(np.sin(2*np.pi*4*(t-ev[0]))); st['head_ang']+=-2*env(t,ev[0],ev[1],0.15,0.3)
     # 手:原画で手の下に隠れている顔を見せないよう、拡大(手前に出す)だけで動かす。範囲は rig.json の hand_limits
     #   (hand_limits.py で、動かしたときに見える補完の量を測って決めた)
     for ev in A.get('hand_push',[]):
@@ -269,7 +308,11 @@ def main():
     mode=a[0]; out=a[1]; one=float(a[2]) if len(a)>2 else None
     import time; TM={'準備':0.0,'キャラクターの部品の合成':0.0,'カメラの変形と重ね合わせ':0.0,'背景・演出・文字':0.0,'書き出し(エンコードへの受け渡し)':0.0}; t0=time.perf_counter()
     L=SCRIPT['layout'][mode]; W,H=L['size']; ENV=voice_env()
-    chars={n:Char(n) for n in ('oji','waka')}
+    names=[]
+    for sh in L['shots']:
+        for n in sh.get('cast',L['order']):
+            if n not in names: names.append(n)
+    chars={n:Char(n) for n in names}
     bg=make_bg(W,H,W/2,H*0.42); lv=leaves()
     subs={x['id']:sub_img(x,W) for x in SCRIPT['lines']}
     nameC=text_img(['広島のおっちゃん'],60,(212,42,47,255),(255,255,255,255),10,(29,39,51,255),4)
@@ -298,7 +341,7 @@ def main():
         sl=sh.get('speedlines')
         if sl and sl[0]<=t<=sl[1]: speedlines(fr,to[0],to[1]*0.95,env(t,sl[0],sl[1],0.05,0.2),int(t*FPS)//2)
         frA=np.dstack([fr,np.ones((H,W,1),np.float32)])
-        for n in L['order']:
+        for n in sh.get('cast',L['order']):      # cast:そのカットに出すキャラクター(無ければ order の全員)
             ch=chars[n]; ox,oy,s=L['place'][n]
             # 原画の座標 → 画面の座標(配置 → カメラ)
             Mw=np.array([[s,0,ox],[0,s,oy],[0,0,1]],np.float32)

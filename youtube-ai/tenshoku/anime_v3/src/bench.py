@@ -1,12 +1,14 @@
 # 10秒テストを作りながら、工程ごとの処理時間を測る(音声・描画・エンコード)。
 # 使い方:python3 bench.py 9x16 出力.mp4   → ../audit/処理速度_計測_9x16.json
+#        SCRIPT=script10_b.json TAG=_追加原画版 python3 bench.py 9x16 出力.mp4 → ../audit/処理速度_計測_9x16_追加原画版.json
 # 本番の出力は「4並列で描画 → 本番設定でエンコード」で作る。確認用の設定は比較のために測るだけ。
 import subprocess, time, json, os, sys, tempfile, re
 HERE=os.path.dirname(os.path.abspath(__file__)); A=os.path.join(HERE,'../audio/')
 mode=sys.argv[1]; out=sys.argv[2]; JOBS=int(os.environ.get('JOBS','4'))
+SC=os.environ.get('SCRIPT'); SCA=['--script',SC] if SC else []; TAG=os.environ.get('TAG','')
 W,H=(1080,1920) if mode=='9x16' else (1920,1080); FPS=30; N=300
 tmp=tempfile.mkdtemp(prefix='bench_')
-R={'条件':{'形':mode,'大きさ':f'{W}x{H}','コマ数':N,'CPU':os.cpu_count(),'GPU':'なし','並列数':JOBS}}
+R={'条件':{'台本':SC or 'script10.json','形':mode,'大きさ':f'{W}x{H}','コマ数':N,'CPU':os.cpu_count(),'GPU':'なし','並列数':JOBS}}
 def run(cmd,**k):
     t=time.perf_counter(); subprocess.run(cmd,check=True,**k); return round(time.perf_counter()-t,2)
 
@@ -16,11 +18,11 @@ R['音声']={'ミックス作成(mix10.py)':run(['python3',os.path.join(HERE,'mi
 
 # 2) 描画:1本で(工程ごとの内訳つき)と、並列で
 serial=f'{tmp}/serial.raw'
-R['描画']={'1プロセス':{'時間':run(['python3',os.path.join(HERE,'render.py'),mode,serial,'--timing',f'{tmp}/t.json'])}}
+R['描画']={'1プロセス':{'時間':run(['python3',os.path.join(HERE,'render.py'),mode,serial,'--timing',f'{tmp}/t.json',*SCA])}}
 R['描画']['1プロセス']['内訳']=json.load(open(f'{tmp}/t.json',encoding='utf-8'))
 chunks=[(i*N//JOBS,(i+1)*N//JOBS) for i in range(JOBS)]
 t=time.perf_counter()
-ps=[subprocess.Popen(['python3',os.path.join(HERE,'render.py'),mode,f'{tmp}/p{i}.raw','--range',str(a),str(b)]) for i,(a,b) in enumerate(chunks)]
+ps=[subprocess.Popen(['python3',os.path.join(HERE,'render.py'),mode,f'{tmp}/p{i}.raw','--range',str(a),str(b),*SCA]) for i,(a,b) in enumerate(chunks)]
 for p in ps: p.wait()
 R['描画'][f'{JOBS}並列']={'時間':round(time.perf_counter()-t,2)}
 with open(f'{tmp}/par.raw','wb') as f:
@@ -49,7 +51,7 @@ d=R['描画']; e=R['エンコード']
 R['合計(10秒1本・機械の時間)']={
   '今の本番の手順(4並列描画+本番エンコード+音声)':round(R['音声']['ミックス作成(mix10.py)']+d[f'{JOBS}並列']['時間']+R['本番の出力']['エンコード+音声(時間)'],1),
   '確認用(4並列描画+veryfast)':round(R['音声']['ミックス作成(mix10.py)']+d[f'{JOBS}並列']['時間']+e['確認用(x264 veryfast, CRF20)']['時間'],1)}
-json.dump(R,open(os.path.join(HERE,f'../audit/処理速度_計測_{mode}.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
+json.dump(R,open(os.path.join(HERE,f'../audit/処理速度_計測_{mode}{TAG}.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
 print(json.dumps(R,ensure_ascii=False,indent=1))
 for f in os.listdir(tmp): os.remove(os.path.join(tmp,f))
 os.rmdir(tmp)
