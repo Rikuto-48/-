@@ -28,6 +28,7 @@ def apply(img,alpha,rules,log=None,fixed=None,deltas_out=None):
     out=img.copy()
     for r in rules:
         fixm=boxmask(img.shape[:2],r['fix'])&(alpha>0)
+        if r.get('exclude'): fixm&=~boxmask(img.shape[:2],r['exclude'])   # 手など、別の色の部分をよける(指定した絵だけ)
         if r.get('tie'):
             hsv=cv2.cvtColor(out,cv2.COLOR_BGR2HSV); h=hsv.astype(int)
             red=CLS['ネクタイの赤'](h)&fixm
@@ -43,7 +44,8 @@ def apply(img,alpha,rules,log=None,fixed=None,deltas_out=None):
         m=(CLS[r['cls']](h)&fixm).astype(np.float32)
         m=cv2.GaussianBlur(m,(0,0),1.2)[...,None]*r.get('strength',1.0)
         if r.get('feather'):   # 直す範囲の境目をぼかし、四角い境目が見えないようにする(指定した絵だけ)
-            fm=(CLS[r['cls']](h)&(alpha>0)).astype(np.float32)*cv2.GaussianBlur(boxmask(img.shape[:2],r['fix']).astype(np.float32),(0,0),r['feather'])
+            bm=boxmask(img.shape[:2],r['fix'])&~boxmask(img.shape[:2],r.get('exclude',[]))
+            fm=(CLS[r['cls']](h)&(alpha>0)).astype(np.float32)*cv2.GaussianBlur(bm.astype(np.float32),(0,0),r['feather'])
             m=cv2.GaussianBlur(fm,(0,0),1.2)[...,None]*r.get('strength',1.0)
         L=lab(out)+d*m; out=np.clip(cv2.cvtColor(L,cv2.COLOR_LAB2BGR)*255+0.5,0,255).astype(np.uint8)
         if log is not None and fixed is None:
