@@ -321,8 +321,8 @@ window.render=function(t){
  if(t>=TA.o2a&&t<TA.o2b) bigText(U,['ちょい待ち!'],330,prog(t,TA.o2a,TA.o2a+.12),130,'#ffffff','#d42a2f');
  // self intro cards
  if(t>=TA.o2b&&t<TA.o3a){ const o=prog(t,TA.o2b,TA.o2b+.25)*(1-prog(t,TA.o3a-.25,TA.o3a)); const g=card(U,90,225,900,150,o);
-   towelIcon(g,190,300); el('text',{x:590,y:285,"text-anchor":"middle","font-size":40,"font-weight":700,fill:'#6b7785'},g,'カープ好きの');
-   el('text',{x:590,y:350,"text-anchor":"middle","font-size":54,"font-weight":900,fill:'#d42a2f'},g,'広島のおっちゃん');
+   towelIcon(g,190,300);
+   el('text',{x:590,y:322,"text-anchor":"middle","font-size":60,"font-weight":900,fill:'#d42a2f'},g,'広島のおっちゃん');
    if(t>=TA.o2c){ const o2=prog(t,TA.o2c,TA.o2c+.25); const g2=card(U,90,390,900,135,o2*o);
      el('text',{x:540,y:446,"text-anchor":"middle","font-size":40,"font-weight":700,fill:'#1d2733'},g2,'初めて転職する20代に向けて発信中');
      el('text',{x:540,y:503,"text-anchor":"middle","font-size":44,"font-weight":900,fill:'#2a4fa0'},g2,'はじめての転職、ちょい待ち');}}
