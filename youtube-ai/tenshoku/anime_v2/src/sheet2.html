@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>text{font-family:"Noto Sans CJK JP"}</style></head><body style="margin:0">
+<svg id="s" width="2000" height="1250" xmlns="http://www.w3.org/2000/svg"><g id="w"></g></svg>
+<script src="chars2.js"></script><script src="people.js"></script><script src="specs.js"></script><script src="icon2.js"></script><script>
+const W=document.getElementById('w'); const P=+(location.search.slice(1)||1);
+const NAME={1:'パターン1 ナチュラル(日常系の標準)',2:'パターン2 シャープ(写実寄り・落ち着き)',3:'パターン3 やわらか(温かみ・親しみ)'};
+el('rect',{width:2000,height:1250,fill:'#f4efe7'},W);
+el('rect',{width:2000,height:96,fill:'#2b2f3a'},W);
+el('text',{x:40,y:64,"font-size":44,"font-weight":900,fill:'#fff'},W,'キャラクター改善案 '+NAME[P]);
+el('text',{x:1960,y:62,"text-anchor":"end","font-size":24,fill:'#ddd'},W,'コードで描いたオリジナル/試作・未採用');
+const lbl=(x,y,t,fs)=>el('text',{x:x,y:y,"text-anchor":"middle","font-size":fs||26,"font-weight":700,fill:'#333'},W,t);
+// 全身
+person(W,WAKA[P],{x:250,y:1150,dir:1,expr:'tired',bag:true,armN:'bag',H:930});
+person(W,OJI[P],{x:640,y:1150,dir:-1,expr:'grin',H:900});
+lbl(250,1205,'若手(23〜25歳)'); lbl(640,1205,'広島のおっちゃん(40〜50代)');
+// 顔(4つ)
+function bust(spec,x,y,expr,label,dir){ const id=uid(); const cp=el('clipPath',{id:id},W); el('rect',{x:x,y:y,width:340,height:330,rx:18},cp);
+ el('rect',{x:x,y:y,width:340,height:330,rx:18,fill:'#fff',stroke:'#d8d2c8',"stroke-width":2},W);
+ const g=el('g',{"clip-path":`url(#${id})`},W); const k=1.75; person(g,spec,{x:x+165,y:y+60+spec.n*100*k,dir:dir||1,expr:expr,H:spec.n*100*k});
+ lbl(x+170,y+362,label,24); }
+bust(WAKA[P],900,130,'tired','若手:疲れ'); bust(WAKA[P],1270,130,'smile','若手:ほっとした顔');
+bust(OJI[P],900,560,'normal','おっちゃん:ふつう',1); bust(OJI[P],1270,560,'grin','おっちゃん:豪快な笑顔',1);
+// アイコンA(縮小)
+const m=el('clipPath',{id:'ic'},W); el('circle',{cx:1803,cy:293,r:150},m);
+const ig2=el('g',{"clip-path":'url(#ic)'},W); const ig=el('g',{transform:'translate(1653,143) scale(0.293)'},ig2); iconA(ig,OJI[P]);
+lbl(1803,500,'アイコンA案(円で切り抜き)',24);
+// 特徴メモ
+const NOTE={1:['頭身:若手6.8・おっちゃん6.6','線:中くらい・こげ茶','影:2段のセル塗り','目:大人の標準サイズ'],
+ 2:['頭身:若手7.3・おっちゃん7.0','線:細め・濃い色','影:濃いめのセル塗り','目:小さめ、ひげの剃り跡'],
+ 3:['頭身:若手6.3・おっちゃん6.2','線:太め・やわらかい茶','影:セル塗り+グラデーション','目:やや大きめ、色が温かい']}[P];
+NOTE.forEach((t,i)=>el('text',{x:1650,y:580+i*44,"font-size":23,fill:'#333'},W,'・'+t));
+</script></body></html>
