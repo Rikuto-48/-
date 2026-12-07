@@ -10,6 +10,13 @@ RIG=json.load(open(os.path.join(HERE,'rig.json'),encoding='utf-8'))['chars']
 AUTO=json.load(open(P+'rig_auto.json'))
 _SC='script10.json'
 if '--script' in sys.argv: _i=sys.argv.index('--script'); _SC=sys.argv[_i+1]; del sys.argv[_i:_i+2]
+# 描画を始める前に台本を点検する(validate.py)。誤りがあれば、どこが違うかを表示して終了コード2で止める。
+# prender.py から呼ぶときは prender.py が先に点検済みなので、環境変数 PRENDER_VALIDATED=1 で省く(各区間で同じ点検を繰り返さない)
+if __name__=='__main__' and os.environ.get('PRENDER_VALIDATED')!='1':
+    import validate as _V
+    _R=_V.check(_SC)
+    if not _R['合格']:
+        sys.stderr.write('台本の点検でエラー(描画を始めていない):\n'+'\n'.join('  - '+x for x in _R['エラー'])+'\n'); sys.exit(2)
 SCRIPT=json.load(open(_SC if os.path.isabs(_SC) else os.path.join(HERE,_SC),encoding='utf-8'))
 # 30秒対応:縦・横のレイアウトを別のファイルに分けた台本(layout_files)。10秒版の台本は今までどおり台本の中の layout を使う
 for _m,_f in SCRIPT.get('layout_files',{}).items():
@@ -70,6 +77,13 @@ def sweat(img,x,y,r,op):
     lay=cv2.resize(lay,(x1-x0,y1-y0),interpolation=cv2.INTER_AREA); lay[...,:3]*=lay[...,3:4]; lay*=op
     sub=img[y0:y1,x0:x1]; over(sub,lay); return img
 
+class LazyParts(dict):
+    """口の形の部品を、初めて使うときに読み込む(使わない部品でメモリを使わないため。読み込む中身は前と同じ)"""
+    def __init__(s,names): super().__init__(); s.names={k:v for k,v in names}
+    def __contains__(s,k): return k in s.names
+    def __getitem__(s,k):
+        if not dict.__contains__(s,k): dict.__setitem__(s,k,load(s.names[k]))
+        return dict.__getitem__(s,k)
 class Char:
     def __init__(s,name):
         s.n=name; s.R=RIG[name]; s.A=AUTO[name]; s.x0=s.R['xrange'][0] if 'xrange' in s.R else 0
@@ -77,8 +91,8 @@ class Char:
         s.body=load(f'{name}_body.png'); s.head=load(f'{name}_head.png'); s.plate=load(f'{name}_head_plate.png')
         s.mouth=load(f'{name}_mouth.png'); s.hand=load(f'{name}_hand.png') if 'hand' in s.R else None
         s.eyes=[load(f'{name}_eye{i}.png') for i in range(len(s.A['eyes']))]
-        s.mv={v:load(f'{name}_mouth_{v}.png') for v in s.A.get('mouth_variants',{})}   # 口の形の差分(あいうえお)
-        s.mv2={v:load(f'{name}_mouthonly_{v}.png') for v in s.A.get('mouth_variants',{}) if os.path.exists(P+f'{name}_mouthonly_{v}.png')}
+        s.mv=LazyParts([(v,f'{name}_mouth_{v}.png') for v in s.A.get('mouth_variants',{})])   # 口の形の差分(あいうえお)。使うときに読む
+        s.mv2=LazyParts([(v,f'{name}_mouthonly_{v}.png') for v in s.A.get('mouth_variants',{}) if os.path.exists(P+f'{name}_mouthonly_{v}.png')])
         s.mclear=load(f'{name}_mouth_clear.png') if os.path.exists(P+f'{name}_mouth_clear.png') else None
         s.h,s.w=s.body.shape[:2]
         L=np.array(s.A['mouthL'],np.float32); R=np.array(s.A['mouthR'],np.float32)
@@ -362,13 +376,21 @@ def main():
     if '--manifest' in a: i=a.index('--manifest'); man=a[i+1]; del a[i:i+2]
     if '--video-only' in a: i=a.index('--video-only'); vonly=a[i+1]; del a[i:i+2]
     if '--probe' in a: a.remove('--probe'); probe=True
-    fault=os.environ.get('RENDER_FAULT','')   # 試験用:crash@コマ番号(そこで異常終了)/drop@コマ番号(そのコマを書かない)
+    fth=None   # --ffmpeg-threads N:区間動画のエンコードのスレッド数(省略時はFFmpegの自動)
+    if '--ffmpeg-threads' in a: i=a.index('--ffmpeg-threads'); fth=a[i+1]; del a[i:i+2]
+    # 試験用(環境変数 RENDER_FAULT を指定したときだけ働く。ふだんは何もしない):
+    #   crash@N:N番のコマで終了コード3で終わる/kill9@N:N番のコマで自分を強制終了(終了コード-9と同じ)
+    #   drop@N:N番を書かない/dup@N:N番を2回書く/swap@N:N番とN+1番の順番を入れ替えて書く
+    #   nodone:記録の「完了」を false にする/badrange:記録の範囲を1つずらす
+    fault=os.environ.get('RENDER_FAULT','')
     mode=a[0]; out=a[1]; one=float(a[2]) if len(a)>2 else None
     import time; TM={'準備':0.0,'キャラクターの部品の合成':0.0,'カメラの変形と重ね合わせ':0.0,'背景・演出・文字':0.0,'書き出し(エンコードへの受け渡し)':0.0}; t0=time.perf_counter()
     L=SCRIPT['layout'][mode]; W,H=L['size']; ENV=voice_env()
     if probe: W,H=(144,256) if H>W else (256,144)
     names=[]
-    for sh in L['shots']:
+    # 書くコマに出てくるカットの人物だけを読み込む(並列の各区間のメモリを減らすため。絵は同じ)
+    need=[sh for sh in L['shots'] if any(sh['s']<=t<sh['e'] for t in ([one] if one is not None else [i/FPS for i in range(*(rng or (0,NF)))]))]
+    for sh in need:
         for n in sh.get('cast',L['order']):
             if n not in names: names.append(n)
     chars={n:Char(n) for n in names}
@@ -382,14 +404,23 @@ def main():
     frames=[one] if one is not None else [i/FPS for i in range(NF)]
     idx=list(range(NF)) if one is None else [None]
     if rng: frames=frames[rng[0]:rng[1]]; idx=idx[rng[0]:rng[1]]
-    proc=None; rawf=None; md5s=[]
+    proc=None; rawf=None; md5s=[]; held=[]
+    def emit(gi,img8):
+        """1コマを書く(試験用の異常を起こす場所もここだけ)"""
+        out=[(gi,img8)]
+        if fault==f'drop@{gi}': out=[]
+        elif fault==f'dup@{gi}': out=[(gi,img8),(gi,img8)]
+        elif fault==f'swap@{gi}': held.append((gi,img8)); out=[]
+        elif held and fault.startswith('swap@'): out=[(gi,img8)]+held; held.clear()
+        for g,im in out:
+            md5s.append([g,hashlib.md5(im.tobytes()).hexdigest()]); (rawf or proc.stdin).write(im.tobytes())
     import hashlib
     if one is None and out.endswith('.raw'): rawf=open(out,'wb')
     elif one is None and vonly:
         q=['-preset','slow','-crf','17'] if vonly=='prod' else ['-preset','veryfast','-crf','20']
         if probe: q=['-preset','veryfast','-qp','0']
         proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
-            '-c:v','libx264',*q,'-pix_fmt','yuv444p' if probe else 'yuv420p',out],stdin=subprocess.PIPE)
+            '-c:v','libx264',*q,*(['-threads',fth] if fth else []),'-pix_fmt','yuv444p' if probe else 'yuv420p',out],stdin=subprocess.PIPE)
     elif one is None:
         proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
             '-i',apath('mix'),'-c:v','libx264','-crf','17','-preset','slow','-pix_fmt','yuv420p',
@@ -397,14 +428,14 @@ def main():
     TM['準備']=time.perf_counter()-t0
     for gi,t in zip(idx,frames):
         if fault==f'crash@{gi}': os._exit(3)
-        if fault==f'drop@{gi}': continue
+        if fault==f'kill9@{gi}': import signal; os.kill(os.getpid(),signal.SIGKILL)
         tA=time.perf_counter(); tC=tD=0.0
         z,c,to,sdx,sdy,sh=camera_at(L,t)
         if probe:   # 計算だけして、コマ番号の模様を書く
             for n in sh.get('cast',L['order']): act(n,t)
             img8=np.zeros((H,W,3),np.uint8); bits=[(gi>>b)&1 for b in range(12)]
             for b,v in enumerate(bits): img8[(b//4)*32+8:(b//4)*32+32,(b%4)*32+8:(b%4)*32+32]=255*v
-            md5s.append([gi,hashlib.md5(img8.tobytes()).hexdigest()]); (rawf or proc.stdin).write(img8.tobytes()); continue
+            emit(gi,img8); continue
         fr=np.zeros((H,W,3),np.float32)
         zb=1+(z-1)*0.35; Mbg=np.array([[zb,0,W/2-(W*0.15+W/2)*zb+sdx*0.3],[0,zb,H/2-(H*0.15+H*0.42)*zb+H*(0.42-0.5)+sdy*0.3]],np.float32)
         fr=cv2.warpAffine(bg,Mbg,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
@@ -463,13 +494,14 @@ def main():
         img8=(np.clip(fr,0,1)*255+0.5).astype(np.uint8)
         TM['キャラクターの部品の合成']+=tD; TM['カメラの変形と重ね合わせ']+=tC; TM['背景・演出・文字']+=time.perf_counter()-tA-tD-tC; tw=time.perf_counter()
         if one is not None: cv2.imwrite(out,img8); return
-        if man: md5s.append([gi,hashlib.md5(img8.tobytes()).hexdigest()])
-        (rawf or proc.stdin).write(img8.tobytes()); TM['書き出し(エンコードへの受け渡し)']+=time.perf_counter()-tw
+        emit(gi,img8); TM['書き出し(エンコードへの受け渡し)']+=time.perf_counter()-tw
     if rawf: rawf.close()
     else:
         proc.stdin.close(); proc.wait()
         if proc.returncode: sys.exit(f'ffmpeg failed: {proc.returncode}')
-    if man: json.dump({'範囲':rng or [0,NF],'大きさ':[W,H],'コマ':md5s,'完了':True},open(man,'w'))
+    if man:
+        r=list(rng or [0,NF]); r=[r[0]+1,r[1]] if fault=='badrange' else r
+        json.dump({'範囲':r,'大きさ':[W,H],'コマ':md5s,'完了':fault!='nodone'},open(man,'w'))
     TM['合計']=time.perf_counter()-t0; TM['コマ数']=len(frames)
     if tjson: json.dump({k:(round(v,2) if isinstance(v,float) else v) for k,v in TM.items()},open(tjson,'w'),ensure_ascii=False,indent=1)
 if __name__=='__main__': main()

@@ -1,0 +1,11 @@
+# 転職事業(youtube-ai/tenshoku)だけに効く設定。リポジトリ直下の .gitignore と他の事業には影響しない
+# Pythonの実行時に自動で作られるキャッシュ(実行環境ごとに変わるので追跡しない)
+__pycache__/
+*.pyc
+# 並列書き出し(prender.py)の失敗時のログ・作業ファイル(リポジトリ直下の .gitignore の logs でも除外済み。念のため)
+anime_v3/logs/
+# 試験中だけ作る一時ファイル(試験の終わりに消す)
+anime_v3/_old_src_test/
+anime_v3/_regress_silence.wav
+anime_v3/src/_render_before_tmp.py
+anime_v3/src/_regress_bad.json

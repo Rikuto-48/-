@@ -25,8 +25,8 @@ for s in ('script30.json','script10_f.json'):
 # 2
 for m in ('9x16','16x9'):
     rc,R=prender(m,'script30.json',['--probe'])
-    d=R.get('出来た動画',{}); ok(f'2. 900コマの通し(試験モード){m}',rc==0 and d.get('コマ数')==900 and d.get('読んだコマ番号',{}).get('順に並ぶ'),
-       {'結果':R['結果'],'出来た動画':d,'区間':R.get('区間'),'時間(秒)':R['時間(秒)']})
+    d=R.get('つないだ動画',{}); ok(f'2. 900コマの通し(試験モード){m}',rc==0 and d.get('コマ数')==900 and d.get('読んだコマ番号',{}).get('順に並ぶ'),
+       {'結果':R['結果'],'つないだ動画':d,'区間':R.get('区間'),'時間(秒)':R['時間(秒)']})
 # 3
 e=dict(os.environ,PRENDER_FAULT='2:crash@500')
 rc,R=prender('9x16','script30.json',['--probe'],e)
