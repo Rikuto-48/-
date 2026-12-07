@@ -91,6 +91,9 @@ class Char:
     def face(s,mo,blink,brow,worry,vis=None):
         t,sx=float(np.clip(mo[0],0,1)),float(mo[1])
         img=s.plate.copy()
+        if s.R.get('mouth_mode')=='none':   # 口パクしない絵(口を閉じた困り顔・2人の笑顔):まばたきと眉だけ
+            s.blink_eyes(img,blink,0.0); bs=s.R.get('brow_sigma',[28,14])
+            return local_warp(img,[(bx,by,0,-brow*s.px,bs[0],bs[1]) for bx,by in s.brows])
         if vis is not None:   # 口の形の差分を入れ替える(代表の追加原画。原画の口をそのまま使い、変形しない)
             if isinstance(vis,tuple):   # ('only',形):口だけを入れ替える(あごひげ・口ひげは基本姿勢のまま)
                 if vis[1] in s.mv2: over(img,s.mclear); over(img,s.mv2[vis[1]])
@@ -316,6 +319,8 @@ def act(name,t):
             st['hand_sc']+=0.045*p*(1-back)
     for ev in A.get('hand_wave',[]):
         if ev[0]<=t<=ev[1]: st['hand_sc']+=0.03*(0.5-0.5*np.cos(2*np.pi*ev[2]*(t-ev[0])))*env(t,ev[0],ev[1],0.15,0.2)
+    if 'max_ang' in RIG[name]:   # 1枚の絵として動かすキャラクター:傾きを小さくして、絵の端が画面に出ないように
+        st['head_ang']=float(np.clip(st['head_ang'],-RIG[name]['max_ang'],RIG[name]['max_ang']))
     lim=RIG[name].get('hand_limits')
     if lim:
         st['hand_ang']=float(np.clip(st['hand_ang'],*lim['ang'])); st['hand_sc']=float(np.clip(st['hand_sc'],*lim['sc']))

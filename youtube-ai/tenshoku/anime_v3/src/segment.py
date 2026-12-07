@@ -58,7 +58,7 @@ def nonskin_region(img,roi,grow=3):
     m=cv2.dilate(m,np.ones((grow,grow),np.uint8))
     full=np.zeros(img.shape[:2],np.uint8); full[y0:y1,x0:x1]=m; return full
 
-auto={}
+auto={}; COLORLOG={}
 for name,R in RIG['chars'].items():
     if 'src' in R: continue          # 追加原画は下の make_from_rgba で作る
     x0,x1=R['xrange']; img=im[:,x0:x1].copy(); h,w=img.shape[:2]
@@ -155,6 +155,10 @@ def make_from_rgba(name,R):
     raw=cv2.imread(os.path.join(HERE,'../../原画/',R['src']),cv2.IMREAD_UNCHANGED)
     img=raw[...,:3].copy(); h,w=img.shape[:2]
     sil=np.clip((raw[...,3].astype(np.float32)-10)/(240-10)*255,0,255).astype(np.uint8)
+    deltas=[]
+    if 'color_fix' in R:     # カット間の色をそろえる(承認済みの基準原画の色に合わせる。colorfix.py)
+        import colorfix; lg=[]
+        img=colorfix.apply(img,raw[...,3],R['color_fix'],lg,deltas_out=deltas); COLORLOG[name]=lg
     img[sil==0]=0
     head=poly_mask((h,w),R['head'])
     nk=R['neck_blend']; yy=np.arange(h)[:,None].astype(np.float32)
@@ -167,8 +171,11 @@ def make_from_rgba(name,R):
     cv2.imwrite(f'{OUT}/{name}_silhouette.png',sil)
     cv2.imwrite(f'{OUT}/{name}_body.png',rgba(img,bodyA))
     cv2.imwrite(f'{OUT}/{name}_head.png',rgba(img,headA))
-    x0,y0,x1,y1=R['mouth_roi']; ent={'size':[w,h]}
-    if R.get('mouth_mode')=='line':
+    ent={'size':[w,h]}
+    if R.get('mouth_mode')=='none':     # 口パクしない絵(若手の口を閉じた困り顔、2人の笑顔)
+        mm=np.zeros((h,w),np.uint8); closed=img.copy(); ent['mouthL']=[0,0]; ent['mouthR']=[1,0]
+    elif R.get('mouth_mode')=='line':
+        x0,y0,x1,y1=R['mouth_roi']
         # 口が閉じた絵:口の線(黒い線)だけを取り出す。開くときはこの線を縦にのばす(歯や舌は描かない)
         v=cv2.cvtColor(img,cv2.COLOR_BGR2HSV)[...,2]; d=np.zeros((h,w),np.uint8)
         d[y0:y1,x0:x1]=(v[y0:y1,x0:x1]<110).astype(np.uint8)
@@ -185,8 +192,9 @@ def make_from_rgba(name,R):
         closed=cv2.inpaint(img,cv2.dilate(mm,np.ones((5,5),np.uint8)),11,cv2.INPAINT_TELEA)
         fm=cv2.GaussianBlur(cv2.dilate((mm>0).astype(np.float32),np.ones((5,5),np.uint8)),(0,0),1.0)[...,None]
         closed=(img*(1-fm)+closed*fm).astype(np.uint8)     # 線の縁(にじみ)まで埋めて、うすい輪郭が残らないように
-    ys,xs=np.where(mm>40)
-    ent['mouthL']=[int(xs.min()),int(ys[xs==xs.min()].mean())]; ent['mouthR']=[int(xs.max()),int(ys[xs==xs.max()].mean())]
+    if R.get('mouth_mode')!='none':
+      ys,xs=np.where(mm>40)
+      ent['mouthL']=[int(xs.min()),int(ys[xs==xs.min()].mean())]; ent['mouthR']=[int(xs.max()),int(ys[xs==xs.max()].mean())]
     cv2.imwrite(f'{OUT}/{name}_mouth.png',rgba(img,mm))
     eyes=[]
     for i,e in enumerate(R.get('eye_rois',[])):
@@ -222,6 +230,8 @@ def make_from_rgba(name,R):
             (dx,dy),_=cv2.phaseCorrelate(g0[by0:by1,bx0:bx1]*win,g1[by0:by1,bx0:bx1]*win)
             M=np.float32([[1,0,-dx],[0,1,-dy]])
             vc=cv2.warpAffine(va,M,(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+            if 'color_fix' in R:
+                import colorfix; vc[...,:3]=colorfix.apply(vc[...,:3].copy(),vc[...,3],R['color_fix'],fixed=[list(d) for d in deltas])
             va_a=np.clip((vc[...,3].astype(np.float32)-10)/(240-10),0,1)
             cv2.imwrite(f'{OUT}/{name}_mouth_{v}.png',rgba(vc[...,:3],reg*va_a*255))
             ent['mouth_variants'][v]=[round(float(dx),2),round(float(dy),2)]
@@ -257,3 +267,6 @@ def make_from_rgba(name,R):
 for name,R in RIG['chars'].items():
     if 'src' in R: auto[name]=make_from_rgba(name,R)
 json.dump(auto,open(f'{OUT}/rig_auto.json','w'),ensure_ascii=False)
+if COLORLOG:
+    json.dump({'説明':'カット間の色合わせ(colorfix.py)。基準原画(承認済み)の色との差 ΔE(CIE76)の、直す前と直した後。原画ファイルは変えていない','結果':COLORLOG},
+              open(os.path.join(HERE,'../audit/色合わせ_記録.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=1)
