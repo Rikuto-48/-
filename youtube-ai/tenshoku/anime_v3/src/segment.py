@@ -226,6 +226,30 @@ def make_from_rgba(name,R):
             cv2.imwrite(f'{OUT}/{name}_mouth_{v}.png',rgba(vc[...,:3],reg*va_a*255))
             ent['mouth_variants'][v]=[round(float(dx),2),round(float(dy),2)]
         print(name,'mouth variants shift',ent['mouth_variants'])
+        # 口だけの差分(あごひげ・口ひげは基本姿勢のまま):差分の口(唇・歯・口の中)だけを切り抜き、
+        # 下地は基本姿勢の閉じた口の線と下唇の影を肌でうめたもの(oji_b_mouth_clear.png)
+        hsv0=cv2.cvtColor(img,cv2.COLOR_BGR2HSV).astype(int)
+        lx0,ly0,lx1,ly1=R['mouth_roi']; clr=np.zeros((h,w),np.uint8)
+        clr[ly0:ly1,lx0:lx1]=(hsv0[ly0:ly1,lx0:lx1,2]<215)
+        sx0,sy0,sx1,sy1=R['lower_lip_shade']; clr[sy0:sy1,sx0:sx1]|=(hsv0[sy0:sy1,sx0:sx1,2]<238)
+        clr=cv2.dilate(clr*255,np.ones((7,7),np.uint8))
+        skin_fill=cv2.inpaint(img,clr,9,cv2.INPAINT_TELEA)
+        fa=cv2.GaussianBlur(cv2.dilate(clr,np.ones((3,3),np.uint8)).astype(np.float32),(0,0),1.5)
+        cv2.imwrite(f'{OUT}/{name}_mouth_clear.png',rgba(skin_fill,fa))
+        for v,f in R['mouth_variants'].items():
+            vp=cv2.imread(f'{OUT}/{name}_mouth_{v}.png',cv2.IMREAD_UNCHANGED)
+            hv=cv2.cvtColor(vp[...,:3],cv2.COLOR_BGR2HSV).astype(int)
+            x0r,y0r,x1r,y1r=R['mouth_search']; sub=hv[y0r:y1r,x0r:x1r]
+            mm=((sub[...,2]<90)|(((sub[...,0]<=8)|(sub[...,0]>=170))&(sub[...,1]>70))|((sub[...,1]<25)&(sub[...,2]>225))).astype(np.uint8)
+            mm=cv2.morphologyEx(mm,cv2.MORPH_CLOSE,np.ones((5,5),np.uint8))
+            n,l,st,_=cv2.connectedComponentsWithStats(mm); k=1+np.argmax(st[1:,4]); core=(l==k).astype(np.uint8)
+            cs,_=cv2.findContours(core,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); core=np.zeros_like(core); cv2.drawContours(core,cs,-1,1,-1)
+            full=np.zeros((h,w),np.uint8); full[y0r:y1r,x0r:x1r]=core
+            # 下唇の影まで含める(口の下 26ピクセル)+まわり4ピクセル
+            k1=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)); down=np.zeros((53,1),np.uint8); down[26:]=1
+            mk=cv2.dilate(cv2.dilate(full,down),k1).astype(np.float32)
+            mk=cv2.GaussianBlur(mk,(0,0),1.6)*(vp[...,3].astype(np.float32)/255)
+            cv2.imwrite(f'{OUT}/{name}_mouthonly_{v}.png',rgba(vp[...,:3],mk*255))
     cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headA))
     print(name,'mouth corners',ent['mouthL'],ent['mouthR'],'eyes',len(eyes))
     return ent

@@ -74,6 +74,8 @@ class Char:
         s.mouth=load(f'{name}_mouth.png'); s.hand=load(f'{name}_hand.png') if 'hand' in s.R else None
         s.eyes=[load(f'{name}_eye{i}.png') for i in range(len(s.A['eyes']))]
         s.mv={v:load(f'{name}_mouth_{v}.png') for v in s.A.get('mouth_variants',{})}   # 口の形の差分(あいうえお)
+        s.mv2={v:load(f'{name}_mouthonly_{v}.png') for v in s.A.get('mouth_variants',{}) if os.path.exists(P+f'{name}_mouthonly_{v}.png')}
+        s.mclear=load(f'{name}_mouth_clear.png') if os.path.exists(P+f'{name}_mouth_clear.png') else None
         s.h,s.w=s.body.shape[:2]
         L=np.array(s.A['mouthL'],np.float32); R=np.array(s.A['mouthR'],np.float32)
         s.L=L; s.R2=R; d=R-L; s.c=np.linalg.norm(d)/2; s.u=d/np.linalg.norm(d); s.nv=np.array([-s.u[1],s.u[0]])
@@ -90,7 +92,9 @@ class Char:
         t,sx=float(np.clip(mo[0],0,1)),float(mo[1])
         img=s.plate.copy()
         if vis is not None:   # 口の形の差分を入れ替える(代表の追加原画。原画の口をそのまま使い、変形しない)
-            if vis in s.mv: over(img,s.mv[vis])
+            if isinstance(vis,tuple):   # ('only',形):口だけを入れ替える(あごひげ・口ひげは基本姿勢のまま)
+                if vis[1] in s.mv2: over(img,s.mclear); over(img,s.mv2[vis[1]])
+            elif vis in s.mv: over(img,s.mv[vis])
             s.blink_eyes(img,blink,0.0); bs=s.R.get('brow_sigma',[28,14])
             return local_warp(img,[(bx,by,0,-brow*s.px,bs[0],bs[1]) for bx,by in s.brows])
         if s.R.get('mouth_mode')=='line': return s.face_line(img,t,blink,brow)
@@ -288,7 +292,9 @@ def act(name,t):
     for ev in A.get('laugh',[]):
         if ev[0]<=t<=ev[1]: idle=1.0
     st['mouth']=mouth_state(role,t,idle)
-    if A.get('mouth_swap'): st['vis']=vis_track(role)[int(round(t*FPS))]
+    if A.get('mouth_swap'):
+        st['vis']=vis_track(role)[int(round(t*FPS))]
+        if A['mouth_swap']=='mouth_only': st['vis']=('only',st['vis'])
     for ev in A.get('brow',[]): st['brow']+=ev[2]*env(t,ev[0],ev[1],0.08,0.25)
     for ev in A.get('worry',[]): st['worry']+=ev[2]*env(t,ev[0],ev[1],0.2,0.3)
     sway=np.sin(2*np.pi*t*0.45+(0 if role=='oji' else 2))
