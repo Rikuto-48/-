@@ -75,7 +75,7 @@ if which in ('すべて','軽量'):
     def shotbad(x):
         Lx=json.load(open(os.path.join(HERE,'layout30_9x16.json'))); Lx['shots'][3]['e']-=0.2; x['layout_files']={'16x9':'layout30_16x9.json'}; x['layout']={'9x16':Lx}
     bad('L4l カット時刻の不整合(すき間)',shotbad,'すき間')
-    bad('L4m 演出の時刻が尺の外',lambda x:x['effects']['bang'].append([31.0,31.5,x['effects']['bang'][0][2]]),'尺の外')
+    bad('L4m 演出の時刻が尺の外(ロゴを31秒に)',lambda x:x['effects']['logo'].append([31.0,31.5,x['effects']['logo'][0][2]]),'尺の外')
     bad('L4n 壊れたJSON',None,'JSONとして読めない',raw='{"fps": 30, "duration": ')
     os.remove(sil)
     OUT[L]['合計時間(秒)']=round(time.perf_counter()-t0,1)
