@@ -159,8 +159,12 @@ def main(argv):
             for i in range(use): f.write(f"file '{tmp}/seg{i}.mkv'\n")
         part=f'{tmp}/作業中.mp4'; ss=F0/fps; dur=(F1-F0)/fps
         te=time.perf_counter()
-        subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{tmp}/list.txt',*(['-ss',f'{ss:.6f}'] if F0 else []),'-i',mix,
-            '-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-af','loudnorm=I=-14:TP=-1.5:LRA=11','-ar','48000',
+        # 音量の正規化(loudnorm)は、先に切った短い音声にかけると最後が約0.07秒欠ける(2026-12-07の回帰試験R2で見つけた)。
+        # 範囲を指定したときは、音声全体を正規化してから切る(全体を書き出したときと同じ音になる)。全体のときは今までと同じ
+        AF='loudnorm=I=-14:TP=-1.5:LRA=11'
+        if F0 or F1!=N: AF+=f',atrim=start={ss:.6f}:duration={dur:.6f},asetpts=PTS-STARTPTS'
+        subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',f'{tmp}/list.txt','-i',mix,
+            '-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-af',AF,'-ar','48000',
             '-t',f'{dur:.6f}','-movflags','+faststart',part],check=True)
         R['つなぎ+音声(秒)']=round(time.perf_counter()-te,1)
         # 5) つないだ動画の点検
