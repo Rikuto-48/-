@@ -4,15 +4,19 @@
 #        --script 台本.json で台本を変えられる(省略時は script10.json = 改善版と同じ)
 import cv2, numpy as np, json, os, sys, subprocess, wave
 from PIL import Image, ImageDraw, ImageFont
+import overlays
 HERE=os.path.dirname(os.path.abspath(__file__)); P=os.path.join(HERE,'../parts/')
 RIG=json.load(open(os.path.join(HERE,'rig.json'),encoding='utf-8'))['chars']
 AUTO=json.load(open(P+'rig_auto.json'))
 _SC='script10.json'
 if '--script' in sys.argv: _i=sys.argv.index('--script'); _SC=sys.argv[_i+1]; del sys.argv[_i:_i+2]
 SCRIPT=json.load(open(_SC if os.path.isabs(_SC) else os.path.join(HERE,_SC),encoding='utf-8'))
+# 30秒対応:縦・横のレイアウトを別のファイルに分けた台本(layout_files)。10秒版の台本は今までどおり台本の中の layout を使う
+for _m,_f in SCRIPT.get('layout_files',{}).items():
+    SCRIPT.setdefault('layout',{})[_m]=json.load(open(os.path.join(HERE,_f),encoding='utf-8'))
 ROLE=lambda n: RIG[n].get('role',n)      # 追加原画のキャラクターは、台詞・音声の上では元の役(oji / waka)
 VIS=json.load(open(os.path.join(HERE,'../../anime/src/visemes.json')))   # v1と同じ口の形データ(音素の時間)
-FPS=30; DUR=SCRIPT['duration']; FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
+FPS=SCRIPT.get('fps',30); DUR=SCRIPT['duration']; NF=int(round(DUR*FPS)); FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 
 def load(n):
     im=cv2.imread(P+n,cv2.IMREAD_UNCHANGED).astype(np.float32)/255
@@ -249,9 +253,12 @@ def speedlines(dst,cx,cy,amt,seed):
     lay=lay[...,None]*amt*0.85; dst[...,:3]=dst[...,:3]*(1-lay)+lay
 
 # ---------- 演技(台本 script10.json から自動で作る部分と、指定した部分) ----------
+# 音声のファイルは台本の "audio" から読む(無ければ10秒版の音声)
+AUDIO={'voice':'../audio/voice10.wav','mix':'../audio/mix10.wav',**SCRIPT.get('audio',{})}
+def apath(k): return os.path.normpath(os.path.join(HERE,AUDIO[k]))
 def voice_env():
-    w=wave.open(os.path.join(HERE,'../audio/voice10.wav')); a=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
-    sr=w.getframerate(); n=int(DUR*FPS); e=np.zeros(n)
+    w=wave.open(apath('voice')); a=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(np.float32)/32768
+    sr=w.getframerate(); n=NF; e=np.zeros(n)
     for i in range(n):
         seg=a[int(i/FPS*sr):int((i+1)/FPS*sr)]; e[i]=np.sqrt((seg**2).mean()) if len(seg) else 0
     e=e/e.max(); return np.convolve(e,np.ones(3)/3,'same')
@@ -261,7 +268,7 @@ SWAP={'a':'a','i':'i','u':'u','e':'e','o':'o','c':'c','m':'_','_':'_'}
 _VT={}
 def vis_track(role):
     if role in _VT: return _VT[role]
-    n=int(DUR*FPS)+1; tr=['_']*n
+    n=NF+1; tr=['_']*n
     for k in range(n):
         t=k/FPS
         for L in SCRIPT['lines']:
@@ -347,9 +354,19 @@ def main():
     a=sys.argv[1:]; rng=None; tjson=None
     if '--range' in a: i=a.index('--range'); rng=(int(a[i+1]),int(a[i+2])); del a[i:i+3]
     if '--timing' in a: i=a.index('--timing'); tjson=a[i+1]; del a[i:i+2]
+    # 30秒対応の追加(どれも指定したときだけ働く):
+    #   --manifest 記録.json:書いたコマの番号とmd5を、最後まで書けたときだけ記録する(欠けたコマ・途中終了の検出用)
+    #   --video-only 画質:音声なしの区間の動画を作る(prod=本番 x264 slow CRF17 / check=確認用 veryfast CRF20)。並列の各区間用
+    #   --probe:絵を描かず、コマ番号を白黒の四角で入れた小さなコマを書く(900コマの流れを短時間で試すため。台本の各コマの計算はする)
+    man=None; vonly=None; probe=False
+    if '--manifest' in a: i=a.index('--manifest'); man=a[i+1]; del a[i:i+2]
+    if '--video-only' in a: i=a.index('--video-only'); vonly=a[i+1]; del a[i:i+2]
+    if '--probe' in a: a.remove('--probe'); probe=True
+    fault=os.environ.get('RENDER_FAULT','')   # 試験用:crash@コマ番号(そこで異常終了)/drop@コマ番号(そのコマを書かない)
     mode=a[0]; out=a[1]; one=float(a[2]) if len(a)>2 else None
     import time; TM={'準備':0.0,'キャラクターの部品の合成':0.0,'カメラの変形と重ね合わせ':0.0,'背景・演出・文字':0.0,'書き出し(エンコードへの受け渡し)':0.0}; t0=time.perf_counter()
     L=SCRIPT['layout'][mode]; W,H=L['size']; ENV=voice_env()
+    if probe: W,H=(144,256) if H>W else (256,144)
     names=[]
     for sh in L['shots']:
         for n in sh.get('cast',L['order']):
@@ -358,21 +375,36 @@ def main():
     bg=make_bg(W,H,W/2,H*0.42); lv=leaves()
     subs={x['id']:sub_img(x,W) for x in SCRIPT['lines']}
     nameC=text_img(['広島のおっちゃん'],60,(212,42,47,255),(255,255,255,255),10,(29,39,51,255),4)
-    logo1=text_img(['はじめての転職、'],58 if W==1080 else 54,(255,255,255,255),(29,39,51,255),9)
-    logo2=text_img(['ちょい待ち!'],132 if W==1080 else 116,(214,36,40,255),(255,255,255,255),10,(29,39,51,255),6)
+    lf=L.get('logo_fs',[58 if W==1080 else 54,132 if W==1080 else 116])   # ロゴの文字の大きさ(30秒版の横は帯に入る大きさに指定)
+    logo1=text_img(['はじめての転職、'],lf[0],(255,255,255,255),(29,39,51,255),9)
+    logo2=text_img(['ちょい待ち!'],lf[1],(214,36,40,255),(255,255,255,255),10,(29,39,51,255),6)
     bang=text_img(['!'],170,(214,36,40,255),(255,255,255,255),10,(29,39,51,255),6)
-    frames=[one] if one is not None else [i/FPS for i in range(int(DUR*FPS))]
-    if rng: frames=frames[rng[0]:rng[1]]
-    proc=None; rawf=None
+    frames=[one] if one is not None else [i/FPS for i in range(NF)]
+    idx=list(range(NF)) if one is None else [None]
+    if rng: frames=frames[rng[0]:rng[1]]; idx=idx[rng[0]:rng[1]]
+    proc=None; rawf=None; md5s=[]
+    import hashlib
     if one is None and out.endswith('.raw'): rawf=open(out,'wb')
+    elif one is None and vonly:
+        q=['-preset','slow','-crf','17'] if vonly=='prod' else ['-preset','veryfast','-crf','20']
+        if probe: q=['-preset','veryfast','-qp','0']
+        proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
+            '-c:v','libx264',*q,'-pix_fmt','yuv444p' if probe else 'yuv420p',out],stdin=subprocess.PIPE)
     elif one is None:
         proc=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
-            '-i',os.path.join(HERE,'../audio/mix10.wav'),'-c:v','libx264','-crf','17','-preset','slow','-pix_fmt','yuv420p',
+            '-i',apath('mix'),'-c:v','libx264','-crf','17','-preset','slow','-pix_fmt','yuv420p',
             '-c:a','aac','-b:a','192k','-af','loudnorm=I=-14:TP=-1.5:LRA=11','-ar','48000','-shortest','-movflags','+faststart',out],stdin=subprocess.PIPE)
     TM['準備']=time.perf_counter()-t0
-    for t in frames:
+    for gi,t in zip(idx,frames):
+        if fault==f'crash@{gi}': os._exit(3)
+        if fault==f'drop@{gi}': continue
         tA=time.perf_counter(); tC=tD=0.0
         z,c,to,sdx,sdy,sh=camera_at(L,t)
+        if probe:   # 計算だけして、コマ番号の模様を書く
+            for n in sh.get('cast',L['order']): act(n,t)
+            img8=np.zeros((H,W,3),np.uint8); bits=[(gi>>b)&1 for b in range(12)]
+            for b,v in enumerate(bits): img8[(b//4)*32+8:(b//4)*32+32,(b%4)*32+8:(b%4)*32+32]=255*v
+            md5s.append([gi,hashlib.md5(img8.tobytes()).hexdigest()]); (rawf or proc.stdin).write(img8.tobytes()); continue
         fr=np.zeros((H,W,3),np.float32)
         zb=1+(z-1)*0.35; Mbg=np.array([[zb,0,W/2-(W*0.15+W/2)*zb+sdx*0.3],[0,zb,H/2-(H*0.15+H*0.42)*zb+H*(0.42-0.5)+sdy*0.3]],np.float32)
         fr=cv2.warpAffine(bg,Mbg,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
@@ -408,6 +440,7 @@ def main():
             yy=np.arange(band.shape[0])[:,None]; xx=np.arange(W)[None,:]
             dots=((np.hypot((xx%28)-14,(yy%28)-14))<3+2*np.clip(yy/400,0,1)).astype(np.float32)[...,None]
             band[:]=band*(1-dots*0.18)+np.array([0.1,0.1,0.55])*dots*0.18
+        if 'overlays' in SCRIPT: overlays.draw(fr,t,sh,L,SCRIPT,paste)   # 30秒版の文字・カード・メモ等(10秒版には無い)
         # 演出
         for p in SCRIPT['effects'].get('flash',[]):
             q=(t-p)*FPS
@@ -430,9 +463,13 @@ def main():
         img8=(np.clip(fr,0,1)*255+0.5).astype(np.uint8)
         TM['キャラクターの部品の合成']+=tD; TM['カメラの変形と重ね合わせ']+=tC; TM['背景・演出・文字']+=time.perf_counter()-tA-tD-tC; tw=time.perf_counter()
         if one is not None: cv2.imwrite(out,img8); return
+        if man: md5s.append([gi,hashlib.md5(img8.tobytes()).hexdigest()])
         (rawf or proc.stdin).write(img8.tobytes()); TM['書き出し(エンコードへの受け渡し)']+=time.perf_counter()-tw
     if rawf: rawf.close()
-    else: proc.stdin.close(); proc.wait()
+    else:
+        proc.stdin.close(); proc.wait()
+        if proc.returncode: sys.exit(f'ffmpeg failed: {proc.returncode}')
+    if man: json.dump({'範囲':rng or [0,NF],'大きさ':[W,H],'コマ':md5s,'完了':True},open(man,'w'))
     TM['合計']=time.perf_counter()-t0; TM['コマ数']=len(frames)
     if tjson: json.dump({k:(round(v,2) if isinstance(v,float) else v) for k,v in TM.items()},open(tjson,'w'),ensure_ascii=False,indent=1)
 if __name__=='__main__': main()
