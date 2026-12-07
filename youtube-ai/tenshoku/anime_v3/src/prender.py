@@ -22,10 +22,12 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0,HERE)
 import validate, monitor
 
-# 標準設定(安定性を優先。../audit/安定性_計測.json の計測で決めた)
+# 標準設定(速さより安定性を優先。../audit/安定性_計測.json の計測で決めた・2026-12-07)
+#   縦10秒・本番画質:2並列×FFmpeg2スレッド=最大2967MB・88秒/4並列=最大4772MB・58秒/1並列=最大1804MB・148秒(16GBのマシン)
+#   4並列は速いが、メモリの最大が2並列の約1.6倍で、メモリの少ないマシンでの余裕が小さいため、標準は2並列にする
 STD={'jobs':2,'ffmpeg_threads':2}
-# 区間1つあたりのメモリの見込み(MB)。計測した最大値に余裕を足したもの(縦。横もほぼ同じ)
-EST_MB={'render':1000,'ffmpeg_per_thread':60,'ffmpeg_base':150}
+# 区間1つあたりのメモリの見込み(MB)。計測した最大値(描画ワーカー1並列のとき1197MB・FFmpeg 2スレッドで547MB・自動で653MB)に余裕を足したもの
+EST_MB={'render':1300,'ffmpeg_per_thread':40,'ffmpeg_base':550}
 LOGS=os.path.join(HERE,'../logs')
 
 def ffprobe(args):
