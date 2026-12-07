@@ -67,55 +67,62 @@ for name,R in RIG['chars'].items():
     head=poly_mask((h,w),off(R['head']))
     hand=np.zeros((h,w),np.uint8)
     if 'hand' in R:
-        hp=poly_mask((h,w),off(R['hand']))
-        # 指のすき間の髪も手と一緒に動かす(小さい角度なら目立たない。下の補完が見えにくくなる)
-        hm=hp
+        # 手の形:手のひらの1点から、黒い輪郭線を越えずに広がる範囲(指・前腕)+その輪郭線と白いふち
+        hsv_c=cv2.cvtColor(img,cv2.COLOR_BGR2HSV)
+        dark=(hsv_c[...,2]<90); white=(hsv_c[...,2]>215)&(hsv_c[...,1]<45)
+        n_,lab_=cv2.connectedComponents((~dark).astype(np.uint8),connectivity=4)
+        sx_,sy_=R['hand_seed'][0]-x0,R['hand_seed'][1]
+        core=(lab_==lab_[sy_,sx_]).astype(np.uint8)
+        hp=poly_mask((h,w),off(R['hand']))>0
+        ring=(cv2.dilate(core,np.ones((9,9),np.uint8))>0)&(dark|white)&hp
+        hm=((core>0)|ring).astype(np.uint8)*255
+        hm=cv2.morphologyEx(hm,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
+        hm=cv2.GaussianBlur(hm,(0,0),0.6)
         hand=cv2.min(hm,sil)
+    covered=(hand>128)          # 手で隠れている(原画に絵がない)部分
     # 首のつなぎ目をぼかした頭マスク
-    nk=R['neck_blend']; yy=np.arange(h)[:,None].astype(np.float32)
+    nk=R['neck_blend']; yy=np.arange(h)[:,None].astype(np.float32); Y=yy[:,:1].repeat(w,1)
     ramp=np.clip((nk[1]-yy)/(nk[1]-nk[0]),0,1)
-    headA=(head.astype(np.float32)/255*ramp*sil/255)
-    headA=np.where(hand>0,0,headA)*(1-hand/255.0)
-    # 隠れていた部分の補完(手の下・頭の下)
-    def fill(base_img,hole):
-        return cv2.inpaint(base_img,hole,5,cv2.INPAINT_TELEA)
-    handHole=cv2.dilate((hand>0).astype(np.uint8)*255,np.ones((13,13),np.uint8))
-    headImg=img.copy()
-    if 'hand' in R:
-        hu=cv2.bitwise_or(cv2.bitwise_and(handHole,head),poly_mask((h,w),off(R['head_under_hand'])))
-        # 背景の黄色を拾わないよう、輪郭の外を髪(上)・肌(下)の色にしてから補完する
-        pre2=img.copy(); hairc=np.array([128,128,134],np.uint8); skinc=np.median(img[(head>0)&(sil>200)&(yy[:,:1].repeat(w,1)>330)&(np.arange(w)[None,:]>360)],axis=0).astype(np.uint8)
-        outside=(sil<200)
-        pre2[outside&(yy[:,:1].repeat(w,1)<300)]=hairc; pre2[outside&(yy[:,:1].repeat(w,1)>=300)]=skinc
-        headImg=cv2.inpaint(pre2,hu,15,cv2.INPAINT_NS)
-    pre=img.copy()
-    if 'hand' in R:
-        jm=(sil>128)&(hand==0)&(yy[:,:1].repeat(w,1)>470)&(np.arange(w)[None,:]<300)
-        pre[sil<128]=np.median(img[jm],axis=0).astype(np.uint8)
-    bodyImg=fill(pre,handHole) if 'hand' in R else img
-    cv2.imwrite(f'{OUT}/{name}_silhouette.png',sil)
     def rgba(c,a): return np.dstack([c,np.clip(a,0,255).astype(np.uint8)])
-    # 体:頭の下は輪郭外を透明に(頭が動いても二重にならないよう、首より上は消す)
-    bodyA=sil.astype(np.float32)*np.where(yy<nk[0],0.0,1.0)
-    bodyHoleA=np.maximum(bodyA,0)
+    cv2.imwrite(f'{OUT}/{name}_silhouette.png',sil)
+    # 頭:見えている部分は原画のまま。手で隠れている部分だけを補完する(手を動かしたときにだけ見える)
+    headImg=img.copy()
+    headA=head.astype(np.float32)/255*ramp*sil/255*255
     if 'hand' in R:
-        # 手の下に隠れていた体:シルエット内だけ残す。手の外側(背景)は透明
-        under=cv2.dilate(hand,np.ones((7,7),np.uint8))
+        pre2=img.copy(); hairc=np.array([128,128,134],np.uint8)
+        skinc=np.median(img[(head>0)&(sil>200)&(Y>330)&(np.arange(w)[None,:]>360)],axis=0).astype(np.uint8)
+        outside=(sil<200); pre2[outside&(Y<300)]=hairc; pre2[outside&(Y>=300)]=skinc
+        hole=cv2.bitwise_and(cv2.dilate(covered.astype(np.uint8)*255,np.ones((5,5),np.uint8)),head)
+        fillH=cv2.inpaint(pre2,hole,15,cv2.INPAINT_NS)
+        headImg=np.where(covered[...,None],fillH,img)
+        headA=np.where(covered&(head>0),255*ramp,headA)
+    # 体:同じく、手で隠れている部分だけ補完
+    bodyA=sil.astype(np.float32)*np.where(yy<nk[0],0.0,1.0)
+    bodyImg=img
+    if 'hand' in R:
+        pre=img.copy(); jm=(sil>128)&(hand==0)&(Y>470)&(np.arange(w)[None,:]<300)
+        pre[sil<128]=np.median(img[jm],axis=0).astype(np.uint8)
+        fillB=cv2.inpaint(pre,cv2.dilate(covered.astype(np.uint8)*255,np.ones((5,5),np.uint8)),5,cv2.INPAINT_TELEA)
+        bodyImg=np.where(covered[...,None],fillB,img)
         body_sil=cv2.erode(poly_mask((h,w),off(R['body_under_hand'])),np.ones((3,3),np.uint8))
-        bodyHoleA=np.where(under>0,np.minimum(bodyA,body_sil),bodyA)
-    cv2.imwrite(f'{OUT}/{name}_body.png',rgba(bodyImg,bodyHoleA))
-    # 頭:手で隠れていた髪・顔も補完した上で、頭の形+手の下の部分を不透明に
-    headFull=np.maximum(headA*255,cv2.min(cv2.bitwise_and(handHole,head),poly_mask((h,w),off(R.get('head_under_hand',R['head'])))).astype(np.float32)*ramp)
-    cv2.imwrite(f'{OUT}/{name}_head.png',rgba(headImg,headFull))
-    if 'hand' in R: cv2.imwrite(f'{OUT}/{name}_hand.png',rgba(img,hand))
-    # 口
+        bodyA=np.where(covered,np.minimum(bodyA,body_sil),bodyA)
+    cv2.imwrite(f'{OUT}/{name}_body.png',rgba(bodyImg,bodyA))
+    cv2.imwrite(f'{OUT}/{name}_head.png',rgba(headImg,headA))
+    if 'hand' in R:
+        cv2.imwrite(f'{OUT}/{name}_hand.png',rgba(img,hand))
+        cv2.imwrite(f'{OUT}/{name}_hand_covered.png',covered.astype(np.uint8)*255)
+    # 口:閉じた口は、口の範囲の中だけ肌で埋める(外側は原画のまま)
     mroi=[R['mouth_roi'][0]-x0,R['mouth_roi'][1],R['mouth_roi'][2]-x0,R['mouth_roi'][3]]
     mm=nonskin_region(img,mroi,3)
+    # 口角の細い線の先も口に含める(口を小さくしたときに線の切れ端が残らないように)
+    dk=cv2.cvtColor(img,cv2.COLOR_BGR2HSV)[...,2]<110
+    mm=np.where((cv2.dilate(mm,np.ones((9,9),np.uint8))>0)&dk,255,mm).astype(np.uint8)
+    mm=cv2.morphologyEx(mm,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
     ys,xs=np.where(mm>0)
     L=[int(xs.min()),int(ys[xs==xs.min()].mean())]; Rr=[int(xs.max()),int(ys[xs==xs.max()].mean())]
     cv2.imwrite(f'{OUT}/{name}_mouth.png',rgba(headImg,mm))
-    hole=cv2.dilate(mm,np.ones((5,5),np.uint8))
-    closed=cv2.inpaint(headImg,hole,11,cv2.INPAINT_TELEA)
+    closed=cv2.inpaint(headImg,cv2.dilate(mm,np.ones((5,5),np.uint8)),11,cv2.INPAINT_TELEA)
+    closed=np.where((mm>0)[...,None],closed,headImg)
     eyes=[]
     for i,er in enumerate(R.get('eye_rois',[])):
         e=[er[0]-x0,er[1],er[2]-x0,er[3]]
@@ -126,9 +133,16 @@ for name,R in RIG['chars'].items():
             c=ys2[xs2==x]
             if len(c): top[x]=int(c.min()); bot[x]=int(c.max())
         cv2.imwrite(f'{OUT}/{name}_eye{i}.png',rgba(headImg,em))
-        closed=cv2.inpaint(closed,cv2.dilate(em,np.ones((5,5),np.uint8)),9,cv2.INPAINT_TELEA)
+        # 閉じた目の下地:周りの肌の色で埋める(まつげや髪の色を引きずらないように)
+        ring=(cv2.dilate(em,np.ones((11,11),np.uint8))>0)&(em==0)
+        hs2=cv2.cvtColor(closed,cv2.COLOR_BGR2HSV); sk=ring&(hs2[...,2]>150)&(hs2[...,1]>40)&(hs2[...,1]<175)
+        skin=np.median(closed[sk],axis=0)
+        ce=cv2.inpaint(closed,cv2.dilate(em,np.ones((5,5),np.uint8)),9,cv2.INPAINT_TELEA).astype(np.float32)
+        ce=ce*0.35+skin*0.65
+        fm=cv2.GaussianBlur((em>0).astype(np.float32),(0,0),1.2)[...,None]
+        closed=(closed*(1-fm)+ce*fm).astype(np.uint8)
         eyes.append({'top':[[x,top[x]] for x in sorted(top)],'bot':[[x,bot[x]] for x in sorted(bot)]})
-    cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headFull))
+    cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headA))
     auto[name]={'mouthL':L,'mouthR':Rr,'eyes':eyes,'size':[w,h]}
     print(name,'mouth corners',L,Rr,'hand px',int((hand>0).sum()))
 json.dump(auto,open(f'{OUT}/rig_auto.json','w'),ensure_ascii=False)
