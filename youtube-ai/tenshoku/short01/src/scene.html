@@ -203,14 +203,14 @@ function person(g,x,y,s,st){ // from behind, y=floor
  el('ellipse',{cx:-80,cy:-975,rx:12,ry:22,fill:'#e8c3a0'},up); el('ellipse',{cx:80,cy:-975,rx:12,ry:22,fill:'#e8c3a0'},up);
 }
 
-function sub(ui,line,t){ // bottom subtitle
- const u=clamp((t-line.s)/0.15,0,1); const p=el('g',{opacity:u},ui);
- const rows=line.txt.split('\n'); const fs=54; const h=rows.length*74+56; const y0=1390-h/2;
- el('rect',{x:70,y:y0,width:940,height:h,rx:30,fill:'#ffffff',opacity:0.94,filter:'url(#shadow)'},p);
+function sub(ui,line,t){ // bottom subtitle, kept clear of Shorts buttons (right) and title area (bottom)
+ const u=clamp((t-line.s)/0.12,0,1); const p=el('g',{opacity:u},ui);
+ const rows=line.txt.split('\n'); const fs=50; const h=rows.length*68+44; const y0=1340-h/2;
+ el('rect',{x:50,y:y0,width:840,height:h,rx:28,fill:'#ffffff',opacity:0.95,filter:'url(#shadow)'},p);
  const tagc=line.who==='初'?'#c4a06a':'#d42a2f'; const tag=line.who==='初'?'若手':'おっちゃん';
- el('rect',{x:100,y:y0-30,width:150,height:56,rx:28,fill:tagc},p);
- el('text',{x:175,y:y0+9,"text-anchor":"middle","font-size":32,"font-weight":700,fill:'#fff'},p,tag);
- rows.forEach((r,i)=>el('text',{x:540,y:y0+80+i*74,"text-anchor":"middle","font-size":fs,"font-weight":700,fill:'#1d2733'},p,r));
+ el('rect',{x:76,y:y0-28,width:150,height:52,rx:26,fill:tagc},p);
+ el('text',{x:151,y:y0+8,"text-anchor":"middle","font-size":30,"font-weight":700,fill:'#fff'},p,tag);
+ rows.forEach((r,i)=>el('text',{x:470,y:y0+70+i*68,"text-anchor":"middle","font-size":fs,"font-weight":700,fill:'#1d2733'},p,r));
 }
 function bigText(ui,rows,y,op,fs,fill,stroke){ if(op<=0)return; const p=el('g',{opacity:op},ui);
  rows.forEach((r,i)=>{el('text',{x:540,y:y+i*(fs*1.25),"text-anchor":"middle","font-size":fs,"font-weight":900,fill:'none',stroke:stroke,"stroke-width":fs*0.22,"stroke-linejoin":'round'},p,r);
@@ -252,67 +252,98 @@ function placeholder(ui,t,title,lines,col){
  lines.forEach((l,i)=>el('text',{x:540,y:570+i*54,"text-anchor":"middle","font-size":36,"font-weight":500,fill:'#c9d6de'},ui,l));
 }
 
-function memoPanel(U,t){
- const fin=prog(t,TA.memo0,TA.memo0+.25)*(1-prog(t,TA.memo1-.2,TA.memo1));
- if(fin<=0) return;
- const g=el('g',{opacity:fin},U);
- el('rect',{x:0,y:0,width:1080,height:1920,fill:'#0d1420',opacity:0.6},g);
- const cg=el('g',{transform:`translate(0,${(1-fin)*40})`},g);
- el('rect',{x:50,y:240,width:740,height:980,rx:26,fill:'#fffdf4',filter:'url(#shadow)'},cg);
- for(let k=0;k<8;k++) el('circle',{cx:110+k*88,cy:270,r:11,fill:'#c9c2b0'},cg);
- for(let k=0;k<17;k++) el('line',{x1:80,y1:380+k*48,x2:760,y2:380+k*48,stroke:'#dfe8f0',"stroke-width":2},cg);
- el('line',{x1:130,y1:300,x2:130,y2:1200,stroke:'#f2b8b8',"stroke-width":3},cg);
- el('text',{x:420,y:350,"text-anchor":"middle","font-size":44,"font-weight":900,fill:'#1d2733'},cg,'辞める前に決めること');
- const items=[['①','辞めたい理由を1行で','例:残業が多くて、学ぶ時間がない',TA.w1,TA.w1b],
-  ['②','辞める順番を決める','次が決まってから? 先に辞める?\n先なら:生活費が何ヶ月もつか',TA.w2,TA.w2b],
-  ['③','相談先を1つ決める','例:家族/エージェントの無料相談',TA.w3,TA.w3b]];
- const ys=[430,670,930];
- items.forEach((it,i)=>{ const o=prog(t,it[3],it[3]+.2); if(o<=0) return; const y=ys[i];
-  const nxt=i<2?items[i+1][3]:TA.memo1; const cur=t<nxt;
-  const ig=el('g',{opacity:o,transform:`translate(${(1-o)*-30},0)`},cg);
-  if(cur){ const w=prog(t,it[3]+.1,it[3]+.6); el('rect',{x:150,y:y+22,width:560*w,height:22,rx:8,fill:'#ffe066',opacity:0.85},ig);}
-  el('circle',{cx:105,cy:y+22,r:30,fill:'#d42a2f'},ig);
-  el('text',{x:105,y:y+36,"text-anchor":"middle","font-size":36,"font-weight":900,fill:'#fff'},ig,String(i+1));
-  el('text',{x:150,y:y+38,"font-size":44,"font-weight":900,fill:'#1d2733'},ig,it[1]);
-  const o2=prog(t,it[4],it[4]+.2);
-  it[2].split('\n').forEach((r,k)=>el('text',{x:150,y:y+104+k*50,"font-size":33,"font-weight":500,fill:'#2a4fa0',opacity:o2},ig,r));
- });
- el('text',{x:760,y:1195,"text-anchor":"end","font-size":24,"font-weight":500,fill:'#8a8a8a'},cg,'※架空のメモです');
- // small ojisan pointing at the memo
- const talk=(()=>{for(const l of LINES){if(l.who==='お'&&t>=l.s&&t<=l.e)return 0.5+0.5*Math.abs(Math.sin(t*17));}return 0;})();
- const os={talk:talk,blink:(t%3.4)<0.12,t:t,expr:'normal',armL:58+Math.sin(t*2)*4,armR:-10,head:-6,bag:null};
- oji(cg,925,1255,0.52,os);
+function card(U,x,y,w,hh,op,dy){ const g=el('g',{opacity:op,transform:`translate(0,${(1-op)*(dy||30)})`},U);
+ el('rect',{x:x,y:y,width:w,height:hh,rx:24,fill:'#ffffff',opacity:0.96,filter:'url(#shadow)'},g); return g;}
+function iconCheck(g,cx,cy){ el('rect',{x:cx-42,y:cy-52,width:84,height:104,rx:10,fill:'#fff6e0',stroke:'#1d2733',"stroke-width":5},g);
+ for(let k=0;k<3;k++){ el('path',{d:`M${cx-28},${cy-28+k*28} l8,8 l14,-16`,stroke:'#d42a2f',"stroke-width":6,fill:'none',"stroke-linecap":'round'},g);
+  el('line',{x1:cx,y1:cy-24+k*28,x2:cx+28,y2:cy-24+k*28,stroke:'#1d2733',"stroke-width":5,"stroke-linecap":'round'},g);}}
+function iconPeople(g,cx,cy){ for(const [dx,c] of [[-24,'#3a6fb8'],[24,'#2f8f7a']]){ el('circle',{cx:cx+dx,cy:cy-26,r:17,fill:c},g);
+  el('path',{d:`M${cx+dx-28},${cy+40} Q${cx+dx-28},${cy-4} ${cx+dx},${cy-4} Q${cx+dx+28},${cy-4} ${cx+dx+28},${cy+40} Z`,fill:c},g);}
+ el('circle',{cx:cx+44,cy:cy-44,r:16,fill:'#ffe066',stroke:'#1d2733',"stroke-width":4},g);
+ el('path',{d:`M${cx+37},${cy-44} l5,5 l9,-10`,stroke:'#1d2733',"stroke-width":4,fill:'none'},g);}
+function iconTalk(g,cx,cy){ el('path',{d:`M${cx-50},${cy-48} h64 a12,12 0 0 1 12,12 v34 a12,12 0 0 1 -12,12 h-40 l-16,16 v-16 h-8 a12,12 0 0 1 -12,-12 v-34 a12,12 0 0 1 12,-12 Z`,fill:'#d42a2f'},g);
+ el('text',{x:cx-18,y:cy-14,"text-anchor":"middle","font-size":36,"font-weight":900,fill:'#fff'},g,'?');
+ el('path',{d:`M${cx+6},${cy+2} h40 a10,10 0 0 1 10,10 v26 a10,10 0 0 1 -10,10 h-4 v12 l-12,-12 h-24 a10,10 0 0 1 -10,-10 v-26 a10,10 0 0 1 10,-10 Z`,fill:'#3a6fb8'},g);}
+function towelIcon(g,cx,cy){ el('rect',{x:cx-50,y:cy-22,width:100,height:44,rx:8,fill:'#d42a2f'},g);
+ el('rect',{x:cx-50,y:cy-8,width:100,height:6,fill:'#fff'},g); el('rect',{x:cx-50,y:cy+5,width:100,height:4,fill:'#fff'},g);}
+
+function memoClose(U,t){ const fin=prog(t,TA.memo0,TA.memo0+.25)*(1-prog(t,TA.memo1-.2,TA.memo1)); if(fin<=0) return;
+ const g=el('g',{opacity:fin},U); el('rect',{x:0,y:0,width:1080,height:1920,fill:'#0d1420',opacity:0.55},g);
+ const cg=el('g',{transform:`translate(0,${(1-fin)*40}) rotate(${-2+fin*1},540,600)`},g);
+ el('rect',{x:110,y:270,width:860,height:700,rx:22,fill:'#fffdf4',filter:'url(#shadow)'},cg);
+ for(let k=0;k<9;k++) el('circle',{cx:170+k*90,cy:300,r:11,fill:'#c9c2b0'},cg);
+ for(let k=0;k<11;k++) el('line',{x1:140,y1:400+k*52,x2:940,y2:400+k*52,stroke:'#dfe8f0',"stroke-width":2},cg);
+ el('line',{x1:190,y1:330,x2:190,y2:960,stroke:'#f2b8b8',"stroke-width":3},cg);
+ el('text',{x:540,y:390,"text-anchor":"middle","font-size":48,"font-weight":900,fill:'#1d2733'},cg,'今の仕事で一番しんどいこと');
+ el('text',{x:220,y:520,"font-size":40,"font-weight":700,fill:'#d42a2f'},cg,'1行で:');
+ el('line',{x1:360,y1:530,x2:910,y2:530,stroke:'#9aa7b2',"stroke-width":4,"stroke-dasharray":'14 10'},cg);
+ // pencil scribble (no words) drawn while "一行で書いてみんさい"
+ const w=prog(t,TA.o4b,TA.o4b+1.6); if(w>0){ let d='M370,515'; const n=Math.floor(28*w); for(let k=1;k<=n;k++){ d+=` L${370+k*19},${515+((k%2)?-16:4)+Math.sin(k)*4}`; }
+   el('path',{d:d,stroke:'#2a4fa0',"stroke-width":5,fill:'none',"stroke-linejoin":'round'},cg);
+   const px=370+n*19, py=505; const pg=el('g',{transform:`translate(${px},${py}) rotate(35)`},cg);
+   el('rect',{x:-9,y:-110,width:18,height:100,rx:4,fill:'#f2b84b'},pg); el('path',{d:'M-9,-10 L0,12 L9,-10 Z',fill:'#e8cfa8'},pg); el('path',{d:'M-3,4 L0,12 L3,4 Z',fill:'#333'},pg);}
+ el('text',{x:220,y:680,"font-size":32,"font-weight":500,fill:'#6b7785'},cg,'うまく書かなくてOK。');
+ el('text',{x:220,y:732,"font-size":32,"font-weight":500,fill:'#6b7785'},cg,'思いついた言葉で1行だけ。');
 }
 
 window.render=function(t){
  const W=document.getElementById('world'),U=document.getElementById('ui'); W.innerHTML='';U.innerHTML='';
  const speaking=w=>{for(const l of LINES){if(l.who===w&&t>=l.s&&t<=l.e)return 0.5+0.5*Math.abs(Math.sin(t*17));}return 0;};
- const TA=window.TA;
- let cam;
- if(t<TA.turn1) cam={x:lerp(560,640,prog(t,0,3.3)),y:1070,z:lerp(1.0,1.06,prog(t,0,3.3))};
- else if(t<TA.memo1) cam={x:lerp(680,700,prog(t,3.3,6.8)),y:1060,z:lerp(1.12,1.2,prog(t,3.3,3.7))};
- else cam={x:lerp(640,620,prog(t,TA.memo1,30)),y:1070,z:lerp(1.1,1.05,prog(t,TA.memo1,30))};
+ const TA=window.TA; const cover=t<0;
+ let cam={x:560,y:900,z:0.9};
+ if(!cover&&t>=TA.o2a&&t<TA.o2c) cam={x:lerp(560,640,prog(t,TA.o2a,TA.o2a+.4)),y:900,z:lerp(0.9,0.98,prog(t,TA.o2a,TA.o2a+.4))};
+ else if(!cover&&t>=TA.o2c&&t<TA.o2c+0.5) cam={x:lerp(640,560,prog(t,TA.o2c,TA.o2c+.5)),y:900,z:lerp(0.98,0.9,prog(t,TA.o2c,TA.o2c+.5))};
  const world=el('g',{transform:`translate(540,840) scale(${cam.z}) translate(${-cam.x},${-cam.y})`},W);
  background(world);
  const talk=speaking('お');
- let ox=820, os={talk:talk,blink:(t%3.4)<0.12,t:t,expr:'normal',bag:'L'};
- const turnFx=(a,b)=>{const u=clamp((t-a)/(b-a),0,1); return Math.abs(Math.cos(u*Math.PI));};
- if(t<TA.turn0){ ox=lerp(380,820,prog(t,0.0,3.0)); os.back=true; os.step=Math.sin(t*10); os.bob=Math.abs(Math.sin(t*10))*-8;
-   const w=(t%1.6)<0.9; os.armR=w?lerp(10,150,clamp(((t%1.6))/0.25,0,1)):10; os.armL=-10; }
- else if(t<TA.turn1){ const u=(t-TA.turn0)/(TA.turn1-TA.turn0); os.back=u<0.5; os.fx=Math.max(0.08,turnFx(TA.turn0,TA.turn1)); os.armR=os.back?10:-10;}
- else if(t<TA.o2b){ os.expr='surprise'; os.armR=lerp(-10,-165,prog(t,TA.turn1,TA.turn1+.2)); os.lean=-4; os.head=-6;}
- else if(t<TA.memo1){ os.armR=lerp(-165,-40,prog(t,TA.o2b,TA.o2b+.3)); os.armL=lerp(10,40,prog(t,TA.o2b+.2,TA.o2b+.5)); os.head=Math.sin(t*4)*4; os.lean=-3;}
- else if(t<TA.o7){ os.bag='L'; os.head=Math.sin(t*3)*3; os.expr='normal';}
- else { os.expr=talk?'normal':'grin'; os.thumb=true; os.armR=lerp(-10,-95,prog(t,TA.o7,TA.o7+.3)); os.bob=-Math.abs(Math.sin(t*6))*6;}
+ let ox=800, os={talk:talk,blink:(t%3.4)<0.12,t:t,expr:'normal',bag:'floor'};
  let px=300, pst={lean:0};
- if(t<TA.turn1){pst.lean=lerp(0,10,prog(t,0.6,1.6)); pst.gest=speaking('初')?0.5+0.5*Math.sin(t*5):0;}
- else if(t<TA.memo1){pst.lean=lerp(10,0,prog(t,TA.turn1,TA.turn1+.5));}
- else {px=320; pst.gest=speaking('初')?0.5+0.5*Math.sin(t*5):0;}
+ if(cover){ os.armR=-165; os.expr='grin'; os.lean=-4; pst.lean=6; }
+ else if(t<TA.o2a){ os.head=lerp(0,-8,prog(t,1.0,1.6)); os.armL=10; os.armR=-10; pst.lean=lerp(0,12,prog(t,0.2,1.2)); pst.gest=speaking('初')?0.4+0.4*Math.sin(t*4):0; }
+ else if(t<TA.o2b){ os.armR=lerp(-10,-165,prog(t,TA.o2a-.12,TA.o2a+.1)); os.expr=t<TA.o2a+.35?'surprise':'normal'; os.lean=-4; pst.lean=lerp(12,0,prog(t,TA.o2a,TA.o2a+.4)); }
+ else if(t<TA.o2c){ const u=prog(t,TA.o2b+.2,TA.o2b+.5)*(1-prog(t,TA.o2c-.4,TA.o2c-.1)); os.towelUp=u>0.5; os.expr='grin';
+   os.armL=lerp(10,150,u); os.armR=lerp(-10,-150,u); os.bob=-Math.abs(Math.sin(t*8))*12; }
+ else if(t<TA.o3a){ os.armL=lerp(10,35,prog(t,TA.o2c,TA.o2c+.3)); os.armR=lerp(-10,-35,prog(t,TA.o2c,TA.o2c+.3)); os.head=Math.sin(t*4)*4; }
+ else if(t<TA.o4a){ const k=t<TA.o3b?0:(t<TA.o3c?1:2); os.armR=-120+k*8+Math.sin(t*6)*4; os.head=-4; }
+ else if(t<TA.o5){ const hand=prog(t,TA.o4a+.1,TA.o4a+.6); os.armL=lerp(10,62,hand); os.head=-8; pst.gest=prog(t,TA.give1-.4,TA.give1); }
+ else { os.expr=talk?'normal':'grin'; os.armR=-150+Math.sin(t*9)*18; os.bob=-Math.abs(Math.sin(t*6))*6; }
  oji(world,ox,1760,1.0,os); person(world,px,1880,1.0,pst);
+ // memo handed from ojisan to the young worker
+ if(!cover&&t>=TA.give0&&t<TA.memo0+.3){ const u=prog(t,TA.give0,TA.give1); const x=lerp(395,500,u), y=lerp(1080,1270,u);
+   const m=el('g',{transform:`translate(${x},${y}) rotate(${lerp(-20,8,u)})`},world);
+   el('rect',{x:-45,y:-58,width:90,height:116,rx:6,fill:'#fffdf4',stroke:'#c9c2b0',"stroke-width":3},m);
+   for(let k=0;k<4;k++) el('line',{x1:-32,y1:-30+k*22,x2:32,y2:-30+k*22,stroke:'#9fb1bd',"stroke-width":3},m);}
  el('rect',{x:-600,y:-400,width:2280,height:2900,fill:'url(#vign)'},world);
- memoPanel(U,t);
- if(t<TA.turn0){ bigText(U,['仕事を辞める前に','まず決める3つ'],260,t<0.25?prog(t,0,0.25):1,96,'#ffffff','#1d2733'); }
- if(t>=TA.cta){ bigText(U,['保存して、','辞める前に見返そ'],1290,prog(t,TA.cta+.05,TA.cta+.4),96,'#ffffff','#e0457b'); }
- LINES.forEach((l,i)=>{ const nx=i+1<LINES.length?LINES[i+1].s:99; if(t>=l.s&&t<=l.e+0.25&&t<nx&&t<TA.cta) sub(U,l,t); });
+ if(cover){ el('rect',{x:0,y:0,width:1080,height:1920,fill:'#0d1420',opacity:0.18},U);
+   bigText(U,['初めての転職、','ちょい待ち。'],330,1,128,'#ffffff','#d42a2f'); return; }
+ // UI: opening hook
+ if(t<TA.o2a) bigText(U,['仕事辞めたい…','何から始める?'],300,t<0.25?prog(t,0,0.25):1-prog(t,TA.o2a-.25,TA.o2a),96,'#ffffff','#1d2733');
+ if(t>=TA.o2a&&t<TA.o2b) bigText(U,['ちょい待ち!'],330,prog(t,TA.o2a,TA.o2a+.12),130,'#ffffff','#d42a2f');
+ // self intro cards
+ if(t>=TA.o2b&&t<TA.o3a){ const o=prog(t,TA.o2b,TA.o2b+.25)*(1-prog(t,TA.o3a-.25,TA.o3a)); const g=card(U,90,225,900,150,o);
+   towelIcon(g,190,300); el('text',{x:590,y:285,"text-anchor":"middle","font-size":40,"font-weight":700,fill:'#6b7785'},g,'カープ好きの');
+   el('text',{x:590,y:350,"text-anchor":"middle","font-size":54,"font-weight":900,fill:'#d42a2f'},g,'広島のおっちゃん');
+   if(t>=TA.o2c){ const o2=prog(t,TA.o2c,TA.o2c+.25); const g2=card(U,90,390,900,135,o2*o);
+     el('text',{x:540,y:446,"text-anchor":"middle","font-size":40,"font-weight":700,fill:'#1d2733'},g2,'初めて転職する20代に向けて発信中');
+     el('text',{x:540,y:503,"text-anchor":"middle","font-size":44,"font-weight":900,fill:'#2a4fa0'},g2,'はじめての転職、ちょい待ち');}}
+ // three topics
+ if(t>=TA.o3a&&t<TA.o4a){ const out=1-prog(t,TA.o4a-.25,TA.o4a);
+   const tp=[['辞める前の','準備',TA.o3a,iconCheck],['エージェントの','選び方',TA.o3b,iconPeople],['面談で','聞くこと',TA.o3c,iconTalk]];
+   tp.forEach((p,i)=>{ const o=prog(t,p[2],p[2]+.2)*out; if(o<=0) return; const x=60+i*330; const g=card(U,x,235,300,300,o,50);
+     el('circle',{cx:x+40,cy:268,r:24,fill:'#d42a2f'},g); el('text',{x:x+40,y:279,"text-anchor":"middle","font-size":30,"font-weight":900,fill:'#fff'},g,String(i+1));
+     p[3](g,x+150,335); el('text',{x:x+150,y:450,"text-anchor":"middle","font-size":34,"font-weight":700,fill:'#1d2733'},g,p[0]);
+     el('text',{x:x+150,y:505,"text-anchor":"middle","font-size":46,"font-weight":900,fill:'#d42a2f'},g,p[1]);
+     const cur=t<(i<2?tp[i+1][2]:TA.o4a); if(cur) el('rect',{x:x-4,y:231,width:308,height:308,rx:26,fill:'none',stroke:'#ffe066',"stroke-width":8},g); });}
+ memoClose(U,t);
+ // next episode
+ if(t>=TA.o5){ const o=prog(t,TA.o5,TA.o5+.3); const g=card(U,90,225,900,330,o,40);
+   el('rect',{x:120,y:245,width:140,height:54,rx:27,fill:'#d42a2f'},g); el('text',{x:190,y:284,"text-anchor":"middle","font-size":36,"font-weight":900,fill:'#fff'},g,'次回');
+   el('text',{x:560,y:288,"text-anchor":"middle","font-size":52,"font-weight":900,fill:'#1d2733'},g,'辞める前に決めとく3つ');
+   for(let i=0;i<3;i++){ const ox2=200+i*240; const oi=prog(t,TA.o5+.4+i*.25,TA.o5+.6+i*.25);
+     el('rect',{x:ox2,y:330,width:200,height:200,rx:20,fill:'#f1f4f7',stroke:'#c9d3dc',"stroke-width":3,opacity:oi},g);
+     el('text',{x:ox2+100,y:385,"text-anchor":"middle","font-size":36,"font-weight":900,fill:'#d42a2f',opacity:oi},g,['①','②','③'][i]);
+     el('text',{x:ox2+100,y:490,"text-anchor":"middle","font-size":70,"font-weight":900,fill:'#9aa7b2',opacity:oi},g,'?');}
+   if(t>=TA.end) bigText(U,['次回も、ちょい待ち。'],1300,prog(t,TA.end,TA.end+.3),72,'#ffffff','#d42a2f'); }
+ for(const l of LINES){ if(t>=l.s&&t<=l.e+0.2&&t<TA.end){ const nx=LINES[LINES.indexOf(l)+1]; if(!nx||t<nx.s) sub(U,l,t);} }
 };
 </script></body></html>

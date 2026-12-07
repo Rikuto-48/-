@@ -1,7 +1,7 @@
 import numpy as np, soundfile as sf, pyworld as pw, re, subprocess, sys, os
 V='/tmp/claude-0/s/490491364873/scratchpad/mei/MMDAgent_Example-1.8/Voice'
 D='/var/lib/mecab/dic/open-jtalk/naist-jdic'
-O='/tmp/claude-0/s/490491364873/scratchpad/t1/tts/'
+O='/tmp/claude-0/s/490491364873/scratchpad/t0/tts/'
 def jtalk(text,voice,r,name):
     subprocess.run(['open_jtalk','-x',D,'-m',voice,'-r',str(r),'-ot',O+name+'.lab','-ow',O+name+'_raw.wav'],input=text.encode(),check=True)
 def labels(p):
@@ -41,17 +41,16 @@ def choi_fix():
     pass
 T=V+'/takumi/takumi_happy.htsvoice'; M=V+'/mei/mei_normal.htsvoice'
 B=dict(expand=1.35)
-lines=[('b1',M,1.45,'仕事、辞めたいんです。まず、退職届ですか？',None),
- ('o2a',T,1.05,'ちょい待ち。',dict(expand=1.4,choi=3)),
- ('o2b',T,1.32,'辞める前に、みっつだけ、決めときんさい。',dict(expand=1.4,final=(2,-3),stretch=1.2)),
- ('o3a',T,1.4,'ひとつ。辞めたい理由を、いちぎょうで書く。',dict(expand=1.35)),
- ('o3b',T,1.4,'次の会社を選ぶ、軸になるけえ。',dict(expand=1.35,final=(2,-2),stretch=1.1)),
- ('o4a',T,1.45,'ふたつ。次が決まってから辞めるか、先に辞めるか。',dict(expand=1.35)),
- ('o4b',T,1.42,'先に辞めるなら、生活費が何ヶ月もつか、計算じゃ。',dict(expand=1.35,final=(2,-3),stretch=1.15)),
- ('o5a',T,1.4,'みっつ。相談先を、ひとつ決める。',dict(expand=1.35)),
- ('o5b',T,1.42,'家族でも、エージェントの無料相談でも、ええ。',dict(expand=1.35,final=(2,-2),stretch=1.1)),
- ('b6',M,1.45,'辞める前に、みっつ、ですね。',None),
- ('o7',T,1.35,'ほうよ。辞めるんは、それからでも遅うないけえ。',dict(expand=1.5,shift=1,final=(3,-2),stretch=1.15))]
+lines=[('b1',M,1.12,'仕事、辞めたいんですけど、何から始めればいいですか？',None),
+ ('o2a',T,1.0,'ちょい待ち！',dict(expand=1.45,choi=3)),
+ ('o2b',T,1.18,'わしは、カープ好きの、広島のおっちゃんじゃ。',dict(expand=1.55,shift=1,final=(2,-3),stretch=1.15)),
+ ('o2c',T,1.18,'初めて転職する、にじゅうだいに向けて、発信しとるけえ。',dict(expand=1.35,final=(2,-2),stretch=1.1)),
+ ('o3a',T,1.18,'辞める前の準備、',dict(expand=1.35)),
+ ('o3b',T,1.18,'転職エージェントの選び方、',dict(expand=1.35)),
+ ('o3c',T,1.18,'面談で聞くことを、教えていくよ。',dict(expand=1.35,final=(2,-2),stretch=1.1)),
+ ('o4a',T,1.18,'まずは、今の仕事で一番しんどいことを、',dict(expand=1.35)),
+ ('o4b',T,1.18,'いちぎょうで、書いてみんさい。',dict(expand=1.35,final=(2,-3),stretch=1.2)),
+ ('o5',T,1.18,'次は、辞める前に決めとくことを、みっつ教えるけえ。',dict(expand=1.4,final=(2,-2),stretch=1.1))]
 import json
 res={}
 for name,v,r,text,cfg in lines:
