@@ -73,6 +73,7 @@ class Char:
         s.body=load(f'{name}_body.png'); s.head=load(f'{name}_head.png'); s.plate=load(f'{name}_head_plate.png')
         s.mouth=load(f'{name}_mouth.png'); s.hand=load(f'{name}_hand.png') if 'hand' in s.R else None
         s.eyes=[load(f'{name}_eye{i}.png') for i in range(len(s.A['eyes']))]
+        s.mv={v:load(f'{name}_mouth_{v}.png') for v in s.A.get('mouth_variants',{})}   # 口の形の差分(あいうえお)
         s.h,s.w=s.body.shape[:2]
         L=np.array(s.A['mouthL'],np.float32); R=np.array(s.A['mouthR'],np.float32)
         s.L=L; s.R2=R; d=R-L; s.c=np.linalg.norm(d)/2; s.u=d/np.linalg.norm(d); s.nv=np.array([-s.u[1],s.u[0]])
@@ -85,9 +86,13 @@ class Char:
             tp=np.array(s.A['line_top'],np.float32); bt=np.array(s.A['line_bot'],np.float32)
             s.lx0=int(tp[0,0]); s.lx1=int(tp[-1,0]); s.ltop=tp[:,1]; s.lthick=float(np.median(bt[:,1]-tp[:,1]+1))
             mm=s.mouth; core=mm[...,3]>0.9; s.lcol=np.median(mm[...,:3][core]/mm[...,3:4][core],axis=0).astype(np.float32)   # 口の線の色
-    def face(s,mo,blink,brow,worry):
+    def face(s,mo,blink,brow,worry,vis=None):
         t,sx=float(np.clip(mo[0],0,1)),float(mo[1])
         img=s.plate.copy()
+        if vis is not None:   # 口の形の差分を入れ替える(代表の追加原画。原画の口をそのまま使い、変形しない)
+            if vis in s.mv: over(img,s.mv[vis])
+            s.blink_eyes(img,blink,0.0); bs=s.R.get('brow_sigma',[28,14])
+            return local_warp(img,[(bx,by,0,-brow*s.px,bs[0],bs[1]) for bx,by in s.brows])
         if s.R.get('mouth_mode')=='line': return s.face_line(img,t,blink,brow)
         t=max(t,s.R.get('min_open',0.0))   # 追加原画の若手:口を開けた絵なので、閉じきらずに小さく開けたままにする(線を描き足さない)
         img=local_warp(img,[(s.jc[0],s.jc[1],0,-(1-t)*s.jaw['lift'],s.jaw['rx']*0.55,s.jaw['ry']*0.6)])
@@ -169,7 +174,7 @@ class Char:
         br=1+st.get('breath',1.0)*0.005*np.sin(2*np.pi*st['t']/3.1+(0 if s.role=='oji' else 1.7))
         Mb=np.array([[1,0,0],[0,br,s.h*(1-br)]],np.float32)
         over(cv,cv2.warpAffine(s.body,Mb,(s.w,s.h),flags=cv2.INTER_LINEAR))
-        f=s.face(st['mouth'],st['blink'],st['brow'],st['worry'])
+        f=s.face(st['mouth'],st['blink'],st['brow'],st['worry'],st.get('vis'))
         px,py=s.hp; dyb=(py-s.h)*(br-1)
         M=cv2.getRotationMatrix2D((px,py),st['head_ang'],1.0); M[0,2]+=st['head_dx']; M[1,2]+=st['head_dy']+dyb
         over(cv,cv2.warpAffine(f,M,(s.w,s.h),flags=cv2.INTER_CUBIC))
@@ -244,6 +249,31 @@ def voice_env():
         seg=a[int(i/FPS*sr):int((i+1)/FPS*sr)]; e[i]=np.sqrt((seg**2).mean()) if len(seg) else 0
     e=e/e.max(); return np.convolve(e,np.ones(3)/3,'same')
 ENV=None
+# 口の形の差分を使うときの、コマごとの口の形(a/i/u/e/o、閉じ=_)。1コマだけの形はちらつくので前の形に合わせる
+SWAP={'a':'a','i':'i','u':'u','e':'e','o':'o','c':'c','m':'_','_':'_'}
+_VT={}
+def vis_track(role):
+    if role in _VT: return _VT[role]
+    n=int(DUR*FPS)+1; tr=['_']*n
+    for k in range(n):
+        t=k/FPS
+        for L in SCRIPT['lines']:
+            if L['who']==role and L['s']-0.03<=t<=L['e']+0.03:
+                for a,b,v in VIS[L['id']]:
+                    if a<=t<b: tr[k]=SWAP[v]
+    # 子音(c)は、2コマ以内なら前の母音の形のまま、3コマ以上続くときだけ「う」(すぼめた口)にする
+    k=0
+    while k<n:
+        if tr[k]=='c':
+            j=k
+            while j<n and tr[j]=='c': j+=1
+            fill='u' if (j-k)>=3 or k==0 or tr[k-1] in ('_','c') else tr[k-1]
+            for q in range(k,j): tr[q]=fill
+            k=j
+        else: k+=1
+    for k in range(1,n-1):
+        if tr[k]!=tr[k-1] and tr[k]!=tr[k+1]: tr[k]=tr[k-1]
+    _VT[role]=tr; return tr
 def speaking(who,t): return any(L['who']==who and L['s']<=t<=L['e'] for L in SCRIPT['lines'])
 def blink_at(times,t):
     for b in times:
@@ -258,6 +288,7 @@ def act(name,t):
     for ev in A.get('laugh',[]):
         if ev[0]<=t<=ev[1]: idle=1.0
     st['mouth']=mouth_state(role,t,idle)
+    if A.get('mouth_swap'): st['vis']=vis_track(role)[int(round(t*FPS))]
     for ev in A.get('brow',[]): st['brow']+=ev[2]*env(t,ev[0],ev[1],0.08,0.25)
     for ev in A.get('worry',[]): st['worry']+=ev[2]*env(t,ev[0],ev[1],0.2,0.3)
     sway=np.sin(2*np.pi*t*0.45+(0 if role=='oji' else 2))

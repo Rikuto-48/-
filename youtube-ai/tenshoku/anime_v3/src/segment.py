@@ -205,6 +205,27 @@ def make_from_rgba(name,R):
         closed=(closed*(1-fm)+ce*fm).astype(np.uint8)
         eyes.append({'top':[[x,top[x]] for x in sorted(top)],'bot':[[x,bot[x]] for x in sorted(bot)]})
     ent['eyes']=eyes
+    # 口の形の差分(追加原画_おっちゃん_口〇):鼻の下〜あごひげの範囲だけを使う。
+    # 差分の絵は全体が描き直されていて、線が最大1ピクセルほどずれているので、口のまわりで位置合わせしてから切り抜く。
+    # 目・輪郭・服は基本姿勢の絵のまま(口を変えるたびに顔全体がちらつかないように)
+    if 'mouth_variants' in R:
+        reg=poly_mask((h,w),R['mouth_region']).astype(np.float32)/255
+        reg=cv2.GaussianBlur(reg,(0,0),4.0)
+        bx0,by0,bx1,by1=330,250,990,640
+        ring=(cv2.dilate((reg>0.01).astype(np.uint8),np.ones((61,61),np.uint8))>0)&(reg<0.01)
+        def gray(c,a): return (cv2.cvtColor(c,cv2.COLOR_BGR2GRAY).astype(np.float32)*(a/255)+255*(1-a/255))
+        g0=gray(img,raw[...,3].astype(np.float32)); win=ring[by0:by1,bx0:bx1].astype(np.float32)
+        ent['mouth_variants']={}
+        for v,f in R['mouth_variants'].items():
+            va=cv2.imread(os.path.join(HERE,'../../原画/',f),cv2.IMREAD_UNCHANGED)
+            g1=gray(va[...,:3],va[...,3].astype(np.float32))
+            (dx,dy),_=cv2.phaseCorrelate(g0[by0:by1,bx0:bx1]*win,g1[by0:by1,bx0:bx1]*win)
+            M=np.float32([[1,0,-dx],[0,1,-dy]])
+            vc=cv2.warpAffine(va,M,(w,h),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+            va_a=np.clip((vc[...,3].astype(np.float32)-10)/(240-10),0,1)
+            cv2.imwrite(f'{OUT}/{name}_mouth_{v}.png',rgba(vc[...,:3],reg*va_a*255))
+            ent['mouth_variants'][v]=[round(float(dx),2),round(float(dy),2)]
+        print(name,'mouth variants shift',ent['mouth_variants'])
     cv2.imwrite(f'{OUT}/{name}_head_plate.png',rgba(closed,headA))
     print(name,'mouth corners',ent['mouthL'],ent['mouthR'],'eyes',len(eyes))
     return ent

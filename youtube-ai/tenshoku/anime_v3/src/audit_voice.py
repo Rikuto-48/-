@@ -48,7 +48,8 @@ for p in ['short01/audio/voice_only.wav','short01/audio/mix.wav',
           'anime_v3/audio/voice10.wav','anime_v3/audio/mix10.wav',
           '試写/02_原画アニメ_会話テスト10秒_縦.mp4','試写/02_原画アニメ_会話テスト10秒_横.mp4',
           '試写/02_原画アニメ_会話テスト10秒_縦_改善版.mp4','試写/02_原画アニメ_会話テスト10秒_横_改善版.mp4',
-          '試写/02_原画アニメ_会話テスト10秒_縦_追加原画版.mp4','試写/02_原画アニメ_会話テスト10秒_横_追加原画版.mp4']:
+          '試写/02_原画アニメ_会話テスト10秒_縦_追加原画版.mp4','試写/02_原画アニメ_会話テスト10秒_横_追加原画版.mp4',
+          '試写/02_原画アニメ_会話テスト10秒_縦_口の形版.mp4','試写/02_原画アニメ_会話テスト10秒_横_口の形版.mp4']:
     files[p]=sha(os.path.join(ROOT,p))
 out['ファイルのハッシュ(sha256)']=files
 
@@ -63,7 +64,8 @@ for k in starts:
     chk[f'{k}.lab が v1アニメ(anime/src/lab)と同じ']=files[f'anime_v3/audio/source_tts/{k}.lab']==files[f'anime/src/lab/{k}.lab']
 # MP4の音声のずれ(10ミリ秒単位、包絡の相互相関)
 for mp in ['試写/02_原画アニメ_会話テスト10秒_縦.mp4','試写/02_原画アニメ_会話テスト10秒_横.mp4','試写/02_原画アニメ_会話テスト10秒_縦_改善版.mp4','試写/02_原画アニメ_会話テスト10秒_横_改善版.mp4',
-           '試写/02_原画アニメ_会話テスト10秒_縦_追加原画版.mp4','試写/02_原画アニメ_会話テスト10秒_横_追加原画版.mp4']:
+           '試写/02_原画アニメ_会話テスト10秒_縦_追加原画版.mp4','試写/02_原画アニメ_会話テスト10秒_横_追加原画版.mp4',
+           '試写/02_原画アニメ_会話テスト10秒_縦_口の形版.mp4','試写/02_原画アニメ_会話テスト10秒_横_口の形版.mp4']:
     raw=subprocess.run(['ffmpeg','-v','error','-i',os.path.join(ROOT,mp),'-ac','1','-ar','48000','-f','s16le','-'],capture_output=True).stdout
     m=np.frombuffer(raw,np.int16).astype(np.float32)/32768; x,_=rd(os.path.join(ROOT,'anime_v3/audio/mix10.wav'))
     L=min(len(m),len(x)); k=480; e1=np.abs(m[:L//k*k]).reshape(-1,k).mean(1); e2=np.abs(x[:L//k*k]).reshape(-1,k).mean(1)
