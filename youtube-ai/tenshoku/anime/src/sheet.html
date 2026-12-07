@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}text{font-family:"Noto Sans CJK JP"}</style></head><body>
+<svg id="s" width="2400" height="1600" xmlns="http://www.w3.org/2000/svg"><g id="w"></g></svg>
+<script src="chars.js"></script><script>
+const S=document.getElementById('s'); defsInto(S); const W=document.getElementById('w');
+const who=location.search.includes('waka')?'waka':'oji';
+el('rect',{x:0,y:0,width:2400,height:1600,fill:'#f7f3ec'},W);
+el('rect',{x:0,y:0,width:2400,height:110,fill:who==='oji'?'#d63a3a':'#2f3b63'},W);
+el('text',{x:50,y:74,"font-size":50,"font-weight":900,fill:'#fff'},W,who==='oji'?'設定資料 広島のおっちゃん(試作 v1)':'設定資料 若手(試作 v1)');
+el('text',{x:2350,y:74,"text-anchor":"end","font-size":30,fill:'#fff'},W,'チャンネル(仮)はじめての転職、ちょい待ち/コードで描いたオリジナル');
+const draw=(g,st)=> who==='oji'?oji(g,st):waka(g,st);
+function lbl(x,y,t,fs){ el('text',{x:x,y:y,"text-anchor":"middle","font-size":fs||30,"font-weight":700,fill:'#2a2a2a'},W,t); }
+// 全身 3ポーズ
+LW=4;
+const poses= who==='oji'?[['正面(基本)',{dir:1,fx:0}],['右向き3/4',{dir:1,fx:14}],['ちょい待ち!',{dir:-1,fx:10,expr:'surprise',armF:{a:168,e:6,h:'open'}}],['タオル',{dir:1,fx:8,expr:'joy',towel:'up',armF:{a:145,e:28},armB:{a:145,e:28}}]]
+ :[['正面(基本)',{dir:1,fx:0}],['左向き3/4',{dir:-1,fx:14}],['相談',{dir:1,fx:12,expr:'worry',armF:{a:38,e:-95,h:'open'}}],['受け取る',{dir:1,fx:12,expr:'smile',armF:{a:62,e:-10,h:'hold'}}]];
+poses.forEach((p,i)=>{ const g=el('g',{transform:`translate(${130+i*240},1440) scale(0.8)`},W); draw(g,Object.assign({x:0,y:0},p[1])); lbl(130+i*240,1520,p[0],28); });
+// 表情
+const ex= who==='oji'?[['ふつう','normal'],['にっこり','grin'],['大笑い','joy'],['おどろき','surprise'],['ウインク','wink'],['まじめ','serious']]
+ :[['ふつう','normal'],['困り顔','worry'],['疲れ','tired'],['おどろき','surprise'],['ほほえみ','smile'],['笑顔','joy']];
+LW=2.2;
+el('text',{x:1080,y:170,"font-size":34,"font-weight":900,fill:'#555'},W,'表情');
+ex.forEach((e,i)=>{ const x=1180+(i%3)*400, y=420+Math.floor(i/3)*400;
+ const cp=el('clipPath',{id:'c'+i},W); el('rect',{x:x-180,y:y-200,width:360,height:330,rx:24},cp);
+ el('rect',{x:x-180,y:y-200,width:360,height:330,rx:24,fill:'#fff',stroke:'#ddd',"stroke-width":3},W);
+ const g=el('g',{"clip-path":`url(#c${i})`},W); const h=el('g',{transform:`translate(${x},${y}) scale(1.05) translate(0,${who==="oji"?870:875})`},g);
+ draw(h,{x:0,y:0,dir:1,fx:8,expr:e[1],vis:e[1]==='joy'||e[1]==='surprise'?['a','a']:['_','_'],vmix:1});
+ lbl(x,y+170,e[0],30); });
+// 口の形
+el('text',{x:1080,y:1260,"font-size":34,"font-weight":900,fill:'#555'},W,'口の形(音素から自動で切り替え)');
+['_','a','i','u','e','o'].forEach((v,i)=>{ const x=1160+i*200,y=1360; const g=el('g',{transform:`translate(${x},${y}) scale(2.2)`},W);
+ el('circle',{cx:0,cy:0,r:36,fill:who==='oji'?C.skinO:C.skinW},g); mouth(g,0,-4,[v,v],1,0.4,1); lbl(x,y+120,v==='_'?'閉じ・ん':v,30); });
+// 色
+const cols= who==='oji'?[['帽子',C.cap],['帽子影',C.capS],['肌',C.skinO],['上着',C.jacket],['Tシャツ',C.tee],['ジーンズ',C.jeans],['タオル',C.towel],['髪',C.grayH],['線',OL]]
+ :[['スーツ',C.suit],['シャツ',C.shirt],['ネクタイ',C.tie],['肌',C.skinW],['髪',C.hairW],['髪ハイライト',C.hairWh],['瞳',C.irisW],['カバン',C.bag],['線',OL]];
+cols.forEach((c,i)=>{ const x=2250, y=170+i*120; el('rect',{x:x-50,y:y,width:100,height:70,rx:12,fill:c[1],stroke:'#999',"stroke-width":2},W);
+ el('text',{x:x,y:y+100,"text-anchor":"middle","font-size":22,fill:'#333'},W,c[0]+' '+c[1]); });
+</script></body></html>

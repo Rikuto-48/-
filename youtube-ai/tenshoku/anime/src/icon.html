@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0}</style></head><body>
+<svg id="s" width="1024" height="1024" xmlns="http://www.w3.org/2000/svg"><g id="w"></g></svg>
+<script src="chars.js"></script><script>
+const S=document.getElementById('s'); defsInto(S); const W=document.getElementById('w'); const v=location.search.slice(1);
+LW=2.6;
+if(v==='A'){ el('rect',{width:1024,height:1024,fill:'#ffcf4d'},W); speedLines(W,512,470,0,0.6,'#ffffff');
+ const g=el('g',{transform:'translate(560,512) scale(1.85) translate(0,830)'},W);
+ oji(g,{x:0,y:0,dir:-1,fx:10,expr:'surprise',vis:['a','a'],vmix:1,armF:{a:165,e:8,h:'open'}}); bang(W,800,230,1.1,1); }
+if(v==='B'){ el('rect',{width:1024,height:1024,fill:'#2f3b63'},W); el('circle',{cx:512,cy:512,r:440,fill:'#f7ecd8'},W);
+ const g=el('g',{transform:'translate(512,520) scale(1.75) translate(0,830)'},W);
+ oji(g,{x:0,y:0,dir:1,fx:4,expr:'joy',vis:['a','a'],vmix:1}); sparkle(W,250,300,34,1); sparkle(W,790,330,24,1); }
+if(v==='C'){ el('rect',{width:1024,height:1024,fill:'#f6a46a'},W); el('circle',{cx:512,cy:512,r:470,fill:'#ffd08a'},W);
+ const g=el('g',{transform:'translate(560,540) scale(1.6) translate(0,800)'},W);
+ oji(g,{x:0,y:0,dir:-1,fx:12,expr:'wink',vis:['_','_'],armF:{a:55,e:115,h:'thumb'}}); sparkle(W,300,330,30,1); }
+</script></body></html>
