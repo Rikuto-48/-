@@ -9,7 +9,7 @@ CLS={'肌':lambda h:(h[...,0]>=5)&(h[...,0]<=25)&(h[...,1]>=40)&(h[...,1]<=200)&
      '黒':lambda h:h[...,2]<60,
      '紺':lambda h:(h[...,0]>=100)&(h[...,0]<=140)&(h[...,1]>35)&(h[...,2]>25)&(h[...,2]<130),
      '青':lambda h:(h[...,0]>=100)&(h[...,0]<=130)&(h[...,1]>80)&(h[...,2]>=70)&(h[...,2]<=220),
-     'ネクタイの赤':lambda h:((h[...,0]<=14)|(h[...,0]>=150))&(h[...,1]>30)&(h[...,2]>50)}
+     'ネクタイの赤':lambda h:((h[...,0]<=6)|(h[...,0]>=150))&(h[...,1]>60)&(h[...,2]>50)}
 # 承認済みの基準原画の色(consistency.py で測った中央値)
 REF={'oji':{'肌':'#fdcd8f','赤':'#d6312a','灰色':'#787676','ベージュ':'#cb9f6b','白':'#fefefe'},
      'waka':{'肌':'#fdd49a','黒':'#2d2e34','紺':'#232d4a','白':'#fbf8f5','青':'#1b4179'}}
@@ -42,6 +42,9 @@ def apply(img,alpha,rules,log=None,fixed=None,deltas_out=None):
         h=cv2.cvtColor(out,cv2.COLOR_BGR2HSV).astype(int)
         m=(CLS[r['cls']](h)&fixm).astype(np.float32)
         m=cv2.GaussianBlur(m,(0,0),1.2)[...,None]*r.get('strength',1.0)
+        if r.get('feather'):   # 直す範囲の境目をぼかし、四角い境目が見えないようにする(指定した絵だけ)
+            fm=(CLS[r['cls']](h)&(alpha>0)).astype(np.float32)*cv2.GaussianBlur(boxmask(img.shape[:2],r['fix']).astype(np.float32),(0,0),r['feather'])
+            m=cv2.GaussianBlur(fm,(0,0),1.2)[...,None]*r.get('strength',1.0)
         L=lab(out)+d*m; out=np.clip(cv2.cvtColor(L,cv2.COLOR_LAB2BGR)*255+0.5,0,255).astype(np.uint8)
         if log is not None and fixed is None:
             after,_=measure(out,alpha,r['cls'],r['meas'])
