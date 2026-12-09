@@ -13,7 +13,8 @@ base=os.environ.get('S03_TMP','/tmp/claude-0/s/490491364873/scratchpad/s03/tts/'
 starts={x['id']:x['s'] for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'timeline.json')))['lines']}
 voice=np.zeros(N,np.float32)
 for k,t in starts.items():
-    a=rd(base+f'{k}.wav'); a=a/np.max(np.abs(a))*0.85; i=int(t*SR); j=min(N,i+len(a)); voice[i:j]+=a[:j-i]
+    a=rd(base+f'{k}.wav'); a=a/np.sqrt(np.mean(a[np.abs(a)>0.05*np.abs(a).max()]**2))*0.15; a=a*min(1.0,0.95/np.abs(a).max());   # 2026-12-09 監査対応:台詞ごとの音量をそろえる(声の大きい所の平均で合わせ、山は0.95まで)
+    i=int(t*SR); j=min(N,i+len(a)); voice[i:j]+=a[:j-i]
 tt=lambda d: np.arange(int(d*SR))/SR
 def env(n,a=0.005,r=0.1):
     e=np.ones(n); na=int(a*SR); nr=min(n,int(r*SR)); e[:na]=np.linspace(0,1,na); e[-nr:]*=np.linspace(1,0,nr); return e
@@ -58,10 +59,11 @@ for b in range(nb):
         hx=np.random.randn(int(0.03*SR))*np.exp(-np.arange(int(0.03*SR))/SR*150)*0.025
         k=int((b*bar+q*beat/2+beat/4)*SR); l=min(N,k+len(hx)); bgm[k:l]+=hx[:max(0,l-k)]
 # ducking under voice
-venv=np.convolve(np.abs(voice),np.ones(2400)/2400,mode='same'); duck=1-0.55*np.clip(venv*12,0,1)
+venv=np.convolve(np.abs(voice),np.ones(2400)/2400,mode='same'); duck=1-0.8*np.clip(venv*12,0,1)   # 監査対応:声の下でBGMを深く下げる(0.55→0.8)
+sduck=1-0.7*np.clip(venv*12,0,1)    # 監査対応:声と重なる効果音を約3割に
 lvl=np.where(np.arange(N)/SR>=25.2,1.4,1.0)
 fade=np.ones(N); fo=int(1.0*SR); fade[-fo:]=np.linspace(1,0,fo)
-mix=(voice*0.9+se*0.8+bgm*duck*lvl)*fade
+mix=(voice*0.9+se*0.8*sduck+bgm*0.7*duck*lvl)*fade   # 監査対応:BGM全体を約3dB下げる(×0.7)
 mix=mix/np.max(np.abs(mix))*0.9
 w=wave.open(sys.argv[1],'w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix*32767).astype(np.int16).tobytes()); w.close()
 w=wave.open(sys.argv[2],'w'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); v=voice/np.max(np.abs(voice))*0.9; w.writeframes((v*32767).astype(np.int16).tobytes()); w.close()

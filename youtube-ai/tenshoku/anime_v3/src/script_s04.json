@@ -6,8 +6,8 @@
  "duration": 30.0,
  "fps": 30,
  "audio": {
-  "voice": "../../short04/audio/voice_only.wav",
-  "mix": "../../short04/audio/mix.wav"
+  "voice": "../../short04/audio/voice_only_v2.wav",
+  "mix": "../../short04/audio/mix_v2.wav"
  },
  "visemes": "../../short04/visemes.json",
  "layout_files": {

@@ -6,8 +6,8 @@
  "duration": 34.0,
  "fps": 30,
  "audio": {
-  "voice": "../../short10/audio/voice_only.wav",
-  "mix": "../../short10/audio/mix.wav"
+  "voice": "../../short10/audio/voice_only_v2.wav",
+  "mix": "../../short10/audio/mix_v2.wav"
  },
  "visemes": "../../short10/visemes.json",
  "layout_files": {
