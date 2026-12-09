@@ -22,7 +22,8 @@ SCRIPT=json.load(open(_SC if os.path.isabs(_SC) else os.path.join(HERE,_SC),enco
 for _m,_f in SCRIPT.get('layout_files',{}).items():
     SCRIPT.setdefault('layout',{})[_m]=json.load(open(os.path.join(HERE,_f),encoding='utf-8'))
 ROLE=lambda n: RIG[n].get('role',n)      # 追加原画のキャラクターは、台詞・音声の上では元の役(oji / waka)
-VIS=json.load(open(os.path.join(HERE,'../../anime/src/visemes.json')))   # v1と同じ口の形データ(音素の時間)
+# 口の形データ(音素の時間)。台本に "visemes" があればそのファイル(src からの相対パス)、無ければ v1 と同じ(10秒版・30秒紹介は今までどおり)
+VIS=json.load(open(os.path.join(HERE,SCRIPT.get('visemes','../../anime/src/visemes.json'))))
 FPS=SCRIPT.get('fps',30); DUR=SCRIPT['duration']; NF=int(round(DUR*FPS)); FONT='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 
 def load(n):

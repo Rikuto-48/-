@@ -99,7 +99,9 @@ def check(path):
     # C 台詞・字幕
     lines=[x for x in S.get('lines',[]) if isinstance(x,dict)]
     def C():
-        VIS=json.load(open(os.path.join(HERE,'../../anime/src/visemes.json')))
+        vp=S.get('visemes','../../anime/src/visemes.json')
+        if not os.path.exists(os.path.join(HERE,vp)): raise ScriptError(f'口の形データのファイルが無い:{vp}')
+        VIS=json.load(open(os.path.join(HERE,vp)))
         prev=-1
         for x in lines:
             i=x.get('id'); s,e=x.get('s'),x.get('e')

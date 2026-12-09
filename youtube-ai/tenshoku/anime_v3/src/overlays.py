@@ -32,6 +32,14 @@ def icon(d,kind,cx,cy,s):
         d.polygon([(cx-s*0.18,cy+s*0.18),(cx-s*0.3,cy+s*0.42),(cx-s*0.02,cy+s*0.18)],fill=WHITE,outline=NAVY)
         d.line((cx-s*0.18,cy+s*0.2,cx-s*0.02,cy+s*0.2),fill=WHITE,width=w+2)
         for k in (-1,0,1): r=s*0.05; d.ellipse((cx+k*s*0.2-r,cy-s*0.08-r,cx+k*s*0.2+r,cy-s*0.08+r),fill=NAVY)
+    elif kind=='door':   # 離れる(扉と外向きの矢印)。S03で追加
+        d.rounded_rectangle((cx-s*0.34,cy-s*0.44,cx+s*0.06,cy+s*0.44),int(s*0.05),fill=WHITE,outline=NAVY,width=w)
+        d.ellipse((cx-s*0.06,cy-s*0.02,cx+s*0.02,cy+s*0.06),fill=NAVY)
+        d.line((cx+s*0.0,cy,cx+s*0.38,cy),fill=RED,width=w+2)
+        d.polygon([(cx+s*0.44,cy),(cx+s*0.28,cy-s*0.12),(cx+s*0.28,cy+s*0.12)],fill=RED)
+    elif kind=='star':   # 欲しい(星)。S03で追加
+        pts=[(cx+s*0.42*np.sin(k*np.pi/5)*(1 if k%2==0 else 0.45),cy-s*0.42*np.cos(k*np.pi/5)*(1 if k%2==0 else 0.45)) for k in range(10)]
+        d.polygon(pts,fill=YEL,outline=NAVY); d.line(pts+[pts[0]],fill=NAVY,width=w)
     elif kind=='q':
         d.text((cx,cy+s*0.05),'?',font=_f(int(s*0.7)),fill=RED,anchor='mm',stroke_width=w,stroke_fill=WHITE)
 
@@ -67,14 +75,18 @@ def memo(spec,prog):
     d.line((80,20,80,20+h),fill=(236,150,150,255),width=3)
     for k in range(9): x=60+k*(w-80)/8; d.ellipse((x-9,34,x+9,52),fill=(210,210,210,255))
     d.text((20+w/2,110),spec['title'],font=_f(44),fill=NAVY,anchor='ms')
-    d.text((100,210),spec['label'],font=_f(40),fill=RED,anchor='ls')
-    x0=100+_f(40).getbbox(spec['label'])[2]+20; x1=w-40; y=196
-    d.line((x0,y+14,x1,y+14),fill=(150,150,150,255),width=3)
-    if prog>0:   # 鉛筆の線(なみ線)。文字は書かない
-        xe=x0+(x1-x0)*prog; xs=np.arange(x0,xe,4.0)
-        if len(xs)>1: d.line([(float(x),y+float(10*np.sin((x-x0)/14))) for x in xs],fill=(40,70,160,255),width=5)
-        px=xe; d.polygon([(px,y),(px+60,y-70),(px+80,y-55),(px+12,y+14)],fill=(242,190,60,255),outline=NAVY)
-    for i,r in enumerate(spec.get('note',[])): d.text((100,310+i*56),r,font=_f(32),fill=(90,90,90,255),anchor='ls')
+    labs=spec.get('labels',[spec.get('label','')]); n=len(labs)
+    for j,lab in enumerate(labs):   # 書き込みの行(1行目 y=196、2行目以降は100ずつ下)。鉛筆は行ごとに順に進む
+        y=196+j*100
+        d.text((100,y+14),lab,font=_f(40),fill=RED,anchor='ls')
+        x0=100+_f(40).getbbox(lab)[2]+20; x1=w-40
+        d.line((x0,y+14,x1,y+14),fill=(150,150,150,255),width=3)
+        p=float(np.clip(prog*n-j,0,1))
+        if p>0:   # 鉛筆の線(なみ線)。文字は書かない
+            xe=x0+(x1-x0)*p; xs=np.arange(x0,xe,4.0)
+            if len(xs)>1: d.line([(float(x),y+float(10*np.sin((x-x0)/14))) for x in xs],fill=(40,70,160,255),width=5)
+            if p<1 or j==n-1: px=xe; d.polygon([(px,y),(px+60,y-70),(px+80,y-55),(px+12,y+14)],fill=(242,190,60,255),outline=NAVY)
+    for i,r in enumerate(spec.get('note',[])): d.text((100,310+(n-1)*100+i*56),r,font=_f(32),fill=(90,90,90,255),anchor='ls')
     a=_arr(im)
     if len(_cache)>400: _cache.clear()
     _cache[key]=a; return a
@@ -122,7 +134,8 @@ def draw(fr,t,sh,L,SCRIPT,paste):
                 hl=any(a<=t<b and k==i for a,b,k in o.get('hl',[]))
                 c=card('①②③'[i],it['label'],it['icon'],hl); q=env(t,it['t'],o['e'],0.18,0.15)
                 pop=1+0.18*np.exp(-(t-it['t'])*9)*np.cos((t-it['t'])*15)
-                cx=x+(0 if vert else (i-1)*gap); cy=y+((i-1)*gap if vert else 0)
+                off=(i-(len(o['items'])-1)/2) if len(o['items'])!=3 else (i-1)   # 3枚は今までどおり
+                cx=x+(0 if vert else off*gap); cy=y+(off*gap if vert else 0)
                 paste(fr,c,cx,cy+(1-q)*30,q,sc*pop*(1.06 if hl else 1.0))
         elif ty=='memo':
             pen=o.get('pen'); prog=0.0 if not pen else float(ease((t-pen[0])/(pen[1]-pen[0])))
