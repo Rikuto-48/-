@@ -1,5 +1,9 @@
 # AGENTS.md（Codex用）
 
+## 現行の参照順
+
+着手・再開・他部署依頼・独立監査・定期実行・提出の前に [事業基本MD](IKUMA_OPERATIONS.md)、[CLAUDE.md](CLAUDE.md)、[APPROVALS.md](APPROVALS.md)、[RELAY.md](RELAY.md) と該当業務の最新版を実際に開き、文書名・版・確認時刻・承認範囲を非公開作業記録に残す。権限確認や矛盾解消ができない工程は保留する。以下の2026-12-10の担当記録は履歴。現行の担当と連携はRELAYを参照する。
+
 このリポジトリのルールはすべて **CLAUDE.md** に書いてある。作業の前に必ず CLAUDE.md を全部読み、そのとおりに動くこと。
 CLAUDE.md とこのファイルの内容が食い違ったら CLAUDE.md を優先する。
 
