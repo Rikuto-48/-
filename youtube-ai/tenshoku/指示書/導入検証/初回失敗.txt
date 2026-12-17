@@ -1,0 +1,41 @@
+test_01_received_original_integrity (__main__.Tests.test_01_received_original_integrity) ... ok
+test_02_normal_fixture (__main__.Tests.test_02_normal_fixture) ... ok
+test_03_missing_manual (__main__.Tests.test_03_missing_manual) ... ok
+test_04_unconfirmed_receipt (__main__.Tests.test_04_unconfirmed_receipt) ... ok
+test_05_same_maker_and_reviewer (__main__.Tests.test_05_same_maker_and_reviewer) ... ok
+test_06_no_full_audio (__main__.Tests.test_06_no_full_audio) ... ok
+test_07_no_full_video (__main__.Tests.test_07_no_full_video) ... ok
+test_08_score_too_low (__main__.Tests.test_08_score_too_low) ... ok
+test_09_mandatory_fail (__main__.Tests.test_09_mandatory_fail) ... ok
+test_10_unconfirmed_score (__main__.Tests.test_10_unconfirmed_score) ... ERROR
+test_11_approval_missing (__main__.Tests.test_11_approval_missing) ... ok
+test_12_hash_mismatch (__main__.Tests.test_12_hash_mismatch) ... ok
+test_13_rights_missing (__main__.Tests.test_13_rights_missing) ... ok
+test_14_missing_display (__main__.Tests.test_14_missing_display) ... ok
+test_15_wrong_account (__main__.Tests.test_15_wrong_account) ... ok
+test_16_duplicate_unknown (__main__.Tests.test_16_duplicate_unknown) ... ok
+test_17_no_duplicate_version (__main__.Tests.test_17_no_duplicate_version) ... ok
+test_18_media_independence (__main__.Tests.test_18_media_independence) ... ok
+test_19_restart_unknown_result (__main__.Tests.test_19_restart_unknown_result) ... ok
+test_20_concurrent_claim (__main__.Tests.test_20_concurrent_claim) ... ok
+test_21_scope_isolation (__main__.Tests.test_21_scope_isolation) ... ok
+test_22_no_spend (__main__.Tests.test_22_no_spend) ... ok
+test_23_no_contract (__main__.Tests.test_23_no_contract) ... ok
+test_24_result_unknown (__main__.Tests.test_24_result_unknown) ... ok
+
+======================================================================
+ERROR: test_10_unconfirmed_score (__main__.Tests.test_10_unconfirmed_score)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/78b53c56301e/stage/指示書/導入検証/test_flow.py", line 69, in test_10_unconfirmed_score
+    def test_10_unconfirmed_score(self): self.assertEqual("HOLD",gate(evidence(score=None)))
+                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/78b53c56301e/stage/指示書/導入検証/test_flow.py", line 8, in gate
+    if e.get("mandatory") == "FAIL" or e.get("score", 0) < 95 and e.get("score") is not None:
+                                       ^^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<' not supported between instances of 'NoneType' and 'int'
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.020s
+
+FAILED (errors=1)
