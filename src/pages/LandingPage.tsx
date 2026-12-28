@@ -168,17 +168,6 @@ function LandingPage() {
             + オーダーメイドメニュー + 食事管理 + マインドセットコーチング
           </p>
         </div>
-        <div className="lp-comparison-table">
-          {PRICING.comparisons.map((row) => (
-            <div
-              key={row.label}
-              className={`lp-comparison-row ${row.highlight ? 'lp-comparison-row-highlight' : ''}`}
-            >
-              <p className="lp-comparison-label">{row.label}</p>
-              <p className="lp-comparison-price">{row.price}</p>
-            </div>
-          ))}
-        </div>
       </section>
 
       {/* プロフィール */}

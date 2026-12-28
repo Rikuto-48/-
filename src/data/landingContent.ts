@@ -104,10 +104,6 @@ export const TESTIMONIALS = [
 export const PRICING = {
   price: '298,000',
   duration: '6ヶ月',
-  comparisons: [
-    { label: '対面パーソナル', price: '¥600,000〜1,000,000 / 6ヶ月' },
-    { label: 'イクマ（オンライン）', price: '¥298,000 / 6ヶ月', highlight: true },
-  ],
 }
 
 export const PROFILE = {

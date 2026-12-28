@@ -763,39 +763,6 @@ p {
   color: var(--lp-text-muted);
 }
 
-.lp-comparison-table {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.lp-comparison-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 4px;
-  padding: 14px 16px;
-  background: var(--lp-card);
-  border: 1px solid var(--lp-border);
-  border-radius: 6px;
-}
-
-.lp-comparison-row-highlight {
-  border-color: var(--lp-gold-bright);
-  background: #fbf2d8;
-}
-
-.lp-comparison-label {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--lp-text-h);
-}
-
-.lp-comparison-price {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--lp-text);
-}
-
 .lp-profile-card {
   padding: 28px 20px;
   background: var(--lp-card);
