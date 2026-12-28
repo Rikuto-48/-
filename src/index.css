@@ -796,11 +796,6 @@ p {
   color: var(--lp-text);
 }
 
-.lp-comparison-note {
-  font-size: 12px;
-  color: var(--lp-text-muted);
-}
-
 .lp-profile-card {
   padding: 28px 20px;
   background: var(--lp-card);

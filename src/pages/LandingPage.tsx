@@ -176,7 +176,6 @@ function LandingPage() {
             >
               <p className="lp-comparison-label">{row.label}</p>
               <p className="lp-comparison-price">{row.price}</p>
-              <p className="lp-comparison-note">{row.note}</p>
             </div>
           ))}
         </div>
