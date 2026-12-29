@@ -192,6 +192,12 @@ function LandingPage() {
           <LineButton>LINEで無料相談する</LineButton>
         </div>
       </section>
+
+      <footer className="lp-footer">
+        <a className="lp-legal-link" href="/tokushoho">
+          特定商取引法に基づく表記
+        </a>
+      </footer>
     </main>
   )
 }

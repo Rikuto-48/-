@@ -3,6 +3,7 @@ import LandingPage from './pages/LandingPage'
 import DiagnosisPage from './pages/DiagnosisPage'
 import ResultPage from './pages/ResultPage'
 import MealLogPage from './pages/MealLogPage'
+import LegalNoticePage from './pages/LegalNoticePage'
 import LoginPage from './pages/admin/LoginPage'
 import AdminLayout from './pages/admin/AdminLayout'
 import LeadsPage from './pages/admin/LeadsPage'
@@ -21,6 +22,7 @@ function App() {
       <Route path="/diagnosis" element={<DiagnosisPage />} />
       <Route path="/diagnosis/result" element={<ResultPage />} />
       <Route path="/meal" element={<MealLogPage />} />
+      <Route path="/tokushoho" element={<LegalNoticePage />} />
 
       <Route path="/admin/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>

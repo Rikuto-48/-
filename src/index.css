@@ -831,6 +831,57 @@ p {
   margin-bottom: 24px;
 }
 
+.lp-footer {
+  padding: 20px;
+  text-align: center;
+  border-top: 1px solid var(--lp-border);
+}
+
+.lp-legal-link {
+  display: inline-block;
+  padding: 8px;
+  font-size: 13px;
+  color: var(--lp-text-muted);
+  text-decoration: underline;
+}
+
+.lp-legal {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+}
+
+.lp-legal-title {
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--lp-text-h);
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--lp-gold);
+}
+
+.lp-legal-list {
+  margin: 0 0 24px;
+}
+
+.lp-legal-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-legal-row dt {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lp-gold);
+}
+
+.lp-legal-row dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
 .back-to-lp-link {
   display: block;
   text-align: center;
