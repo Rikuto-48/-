@@ -450,6 +450,7 @@ note事業はピギーが直接担当する(別の担当セッションは置か
 ## デプロイ・ブランチ運用
 
 - `main` に push すると Vercel が自動で本番デプロイする。**動作確認が済んでいないコードを気軽に push しない**。
+- Vercelの無料プランは公開できる回数に1日の上限がある(2026-12-29に当たり、本番に出せなくなった)。3つのプロジェクトがつながっているため、mainへの1回のpushで3回分使う。pushはまとめて行う。作業ブランチ(`claude/`・`codex/`・`feature/`・`reports/`・`docs/`・`assets/`)は `vercel.json` で自動公開を止めてある(2026-12-29・代表決定)。画面は手元で確認する
 - 作業は専用ブランチ(例: `claude/ikuma-management-tool-426jvg`)で行い、確認が取れてから `main` にマージする。
 - Supabase 側(SQL・Edge Function)はリポジトリの push だけでは反映されない。コードを直しても、実際の Supabase プロジェクト側で SQL 実行・Secrets 設定・Edge Function デプロイをやり直すまでは本番で効果が出ない。コードを直したら「Supabase側で何をやり直す必要があるか」を必ず明記する。
 
