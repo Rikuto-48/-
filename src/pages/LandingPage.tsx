@@ -163,7 +163,7 @@ function LandingPage() {
           <p className="lp-price-duration">{PRICING.duration}フルサポートプログラム</p>
           <p className="lp-price-amount">¥{PRICING.price}</p>
           <p className="lp-price-note">
-            月2回Zoom（計12回）+ LINE随時サポート
+            Zoom計14回（1ヶ月目は週1回、2ヶ月目からは月2回）+ LINE随時サポート
             <br />
             + オーダーメイドメニュー + 食事管理 + マインドセットコーチング
           </p>

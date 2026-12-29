@@ -19,7 +19,7 @@ export const PAIN_POINTS = [
   },
   {
     title: '続けられるか不安',
-    description: 'LINE + 月2回のZoomで伴走するので、一人で抱え込まなくて大丈夫です。',
+    description: 'LINEと定期的なZoom(最初の1ヶ月は週1回)で伴走するので、一人で抱え込まなくて大丈夫です。',
   },
   {
     title: '自信を持ちたい',
@@ -35,8 +35,8 @@ export const BENEFITS = [
 
 export const SUPPORT_FEATURES = [
   {
-    title: '月2回 Zoomセッション',
-    description: '進捗確認・フォーム添削・メニュー調整。6ヶ月で計12回のマンツーマン。',
+    title: '計14回のZoomセッション',
+    description: '進捗確認・フォーム添削・メニュー調整。最初の1ヶ月は週1回、2ヶ月目からは月2回のマンツーマン。',
   },
   {
     title: 'LINE随時サポート',
