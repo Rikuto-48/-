@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { getSavedMealLogName, saveMealLogName } from '../lib/mealLogStorage'
+import { getMealDisplayName, isPersonalMealName, readPersonalMealName } from '../lib/mealPersonalLink'
 import { compressImage } from '../lib/compressImage'
 import WeightTrendChart from '../components/WeightTrendChart'
 
@@ -210,7 +211,12 @@ function calculateStreak(logDates: string[], fromDate: string): number {
 }
 
 function MealLogPage() {
-  const [name, setName] = useState(getSavedMealLogName())
+  const [linkName] = useState(() => readPersonalMealName(window.location.hash))
+  const [name, setName] = useState(() =>
+    linkName && linkName !== 'invalid' ? linkName : getSavedMealLogName(),
+  )
+  // 名前の欄に手で打っている途中で切り替わらないよう、開いたときの名前だけで決める
+  const [isPersonal] = useState(() => isPersonalMealName(name))
   const [logDate, setLogDate] = useState(todayLocalDate())
   const [mealTexts, setMealTexts] = useState(EMPTY_MEAL_TEXTS)
   const [mealPhotos, setMealPhotos] = useState(EMPTY_MEAL_FILES)
@@ -234,6 +240,22 @@ function MealLogPage() {
   const [replySaving, setReplySaving] = useState<Record<string, boolean>>({})
   const [calendarMonth, setCalendarMonth] = useState(new Date())
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (linkName && linkName !== 'invalid') saveMealLogName(linkName)
+
+    // 同じタブで別の専用リンクを開いたとき、前の人の入力が残らないように読み込み直す
+    const reload = () => window.location.reload()
+    window.addEventListener('hashchange', reload)
+    return () => window.removeEventListener('hashchange', reload)
+  }, [linkName])
+
+  function leavePersonalPage() {
+    saveMealLogName('')
+    // 前の人の記録が画面に残らないように、リンクの名前を外して読み込み直す
+    window.history.replaceState(null, '', window.location.pathname)
+    window.location.reload()
+  }
 
   function updateMealText(type: MealType, value: string) {
     setMealTexts((prev) => ({ ...prev, [type]: value }))
@@ -474,7 +496,7 @@ function MealLogPage() {
           <button type="button" className="meal-back-link meal-history-back" onClick={() => setViewMode('form')}>
             ← 記録フォームに戻る
           </button>
-          <h1 className="meal-title">{name ? `${name}さんの記録` : 'あなたの記録'}</h1>
+          <h1 className="meal-title">{name ? `${getMealDisplayName(name)}さんの記録` : 'あなたの記録'}</h1>
 
           {historyLoading && <p className="meal-lead">読み込み中...</p>}
           {historyError && <p className="form-error meal-error">{historyError}</p>}
@@ -622,6 +644,21 @@ function MealLogPage() {
     )
   }
 
+  if (linkName === 'invalid') {
+    return (
+      <main className="lp meal-page">
+        <div className="meal-container">
+          <h1 className="meal-title">リンクが正しくありません</h1>
+          <p className="meal-lead">
+            専用リンクが途中で切れているようです。
+            <br />
+            LINEに届いたリンクを、もう一度そのまま開いてください。
+          </p>
+        </div>
+      </main>
+    )
+  }
+
   const filledMealCount = MEAL_TYPES.filter(
     ({ key }) => mealTexts[key] || mealPhotoPreviews[key],
   ).length
@@ -644,10 +681,20 @@ function MealLogPage() {
         </button>
 
         <form className="meal-form" onSubmit={handleSubmit}>
-          <label className="meal-field">
-            お名前(LINE表示名など)
-            <input value={name} onChange={(e) => setName(e.target.value)} required />
-          </label>
+          {isPersonal ? (
+            <div className="meal-personal">
+              <p className="meal-personal-name">{getMealDisplayName(name)}さん専用のページです</p>
+              <p className="meal-personal-note">このページのリンクは、他の人に送らないでください。</p>
+              <button type="button" className="meal-personal-leave" onClick={leavePersonalPage}>
+                本人ではない方はこちら
+              </button>
+            </div>
+          ) : (
+            <label className="meal-field">
+              お名前(LINE表示名など)
+              <input value={name} onChange={(e) => setName(e.target.value)} required />
+            </label>
+          )}
 
           <label className="meal-field">
             日付

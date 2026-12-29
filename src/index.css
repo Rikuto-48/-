@@ -1477,3 +1477,59 @@ button.meal-back-link {
   border-radius: 6px;
   border: 1px solid var(--border);
 }
+
+/* 食事管理:お客様ごとの専用リンク */
+.meal-personal {
+  padding: 14px 16px;
+  text-align: center;
+  background: var(--lp-card);
+  border: 1px solid var(--lp-border);
+  border-radius: 6px;
+}
+
+.meal-personal-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--lp-text-h);
+}
+
+.meal-personal-note {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--lp-text-muted);
+}
+
+.meal-personal-leave {
+  margin-top: 4px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--lp-text-muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.meal-link-result {
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.meal-link-name {
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.meal-link-url {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.meal-link-note {
+  margin-top: 10px;
+  font-size: 13px;
+}
