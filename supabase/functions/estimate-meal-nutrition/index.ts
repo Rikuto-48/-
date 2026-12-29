@@ -56,14 +56,15 @@ async function estimateNutrition(apiKey: string, mealText: string): Promise<Nutr
     '回答は次のJSON形式のみを出力してください。説明文やマークダウンの装飾は一切含めないこと: ' +
     '{"calories": 数値, "protein": 数値, "fat": 数値, "carbs": 数値}'
 
-  const res = await fetch(`${GEMINI_ENDPOINT}?key=${apiKey}`, {
+  // キーをURLに付けると、通信エラーの文に混ざって外に出ることがあるため、ヘッダーで渡す
+  const res = await fetch(GEMINI_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents: [{ role: 'user', parts: [{ text: mealText }] }],
       generationConfig: {
-        maxOutputTokens: 256,
+        maxOutputTokens: 1024,
         responseMimeType: 'application/json',
       },
     }),
