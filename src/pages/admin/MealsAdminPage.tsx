@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabaseClient'
 import CopyButton from '../../components/CopyButton'
+import MealTargetForm from '../../components/MealTargetForm'
 import PersonalMealLinkForm from '../../components/PersonalMealLinkForm'
 import WeightTrendChart from '../../components/WeightTrendChart'
 import { buildPersonalMealUrl, getMealDisplayName, isPersonalMealName } from '../../lib/mealPersonalLink'
@@ -166,6 +167,8 @@ function MealsAdminPage() {
         {isPersonalMealName(selectedPerson.name) && (
           <CopyButton text={buildPersonalMealUrl(selectedPerson.name)} label="専用リンクをコピー" />
         )}
+
+        {isPersonalMealName(selectedPerson.name) && <MealTargetForm name={selectedPerson.name} />}
 
         <h2 className="admin-subtitle">体重の推移</h2>
         <div className="weight-chart-wrap">

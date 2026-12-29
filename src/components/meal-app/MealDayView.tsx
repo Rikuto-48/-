@@ -1,7 +1,9 @@
 import { MEAL_TYPES, hasRecord } from '../../lib/mealLogs'
 import type { MealLog } from '../../lib/mealLogs'
 import { addDays, weekdayOf } from '../../lib/mealDates'
+import type { MealTarget } from '../../lib/mealTargets'
 import type { EditTarget } from './MealEditSheet'
+import MealNutritionPanel from './MealNutritionPanel'
 
 interface MealDayViewProps {
   date: string
@@ -9,9 +11,11 @@ interface MealDayViewProps {
   logsByDate: Map<string, MealLog>
   unreadCount: number
   estimating: boolean
+  target: MealTarget | null
   onSelectDate: (date: string) => void
   onEdit: (target: EditTarget) => void
   onOpenComments: () => void
+  onRetryNutrition: () => void
 }
 
 function MealDayView({
@@ -20,9 +24,11 @@ function MealDayView({
   logsByDate,
   unreadCount,
   estimating,
+  target,
   onSelectDate,
   onEdit,
   onOpenComments,
+  onRetryNutrition,
 }: MealDayViewProps) {
   const log = logsByDate.get(date)
   const lastDay = date > addDays(today, -7) ? today : date
@@ -52,6 +58,14 @@ function MealDayView({
           <span>見る ›</span>
         </button>
       )}
+
+      <MealNutritionPanel
+        log={log}
+        target={target}
+        isToday={date === today}
+        estimating={estimating}
+        onRetry={onRetryNutrition}
+      />
 
       <div className="ma-pair">
         <button type="button" className="ma-tile" onClick={() => onEdit('weight')}>
@@ -100,30 +114,6 @@ function MealDayView({
           )
         })}
       </div>
-
-      {(estimating || (log && log.estimated_calories !== null)) && (
-        <div className="ma-nutrition">
-          {estimating ? (
-            <span>カロリーの目安を計算中...</span>
-          ) : (
-            <>
-              <span>
-                <b>{Math.round(log?.estimated_calories ?? 0).toLocaleString()}</b>kcal
-              </span>
-              <span>
-                タンパク質<b>{Math.round(log?.estimated_protein ?? 0)}</b>g
-              </span>
-              <span>
-                脂質<b>{Math.round(log?.estimated_fat ?? 0)}</b>g
-              </span>
-              <span>
-                炭水化物<b>{Math.round(log?.estimated_carbs ?? 0)}</b>g
-              </span>
-              <small>文字の内容からAIが出した目安です。正確な値ではありません</small>
-            </>
-          )}
-        </div>
-      )}
     </div>
   )
 }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchMealLogs, hasRecord, MEAL_TYPES, saveClientReply, saveMealPatch, updateNutrition } from '../../lib/mealLogs'
 import type { MealLog, MealLogPatch } from '../../lib/mealLogs'
 import { countStreak, formatDay, todayKey } from '../../lib/mealDates'
+import { fetchMealTargets, targetOn } from '../../lib/mealTargets'
+import type { MealTarget } from '../../lib/mealTargets'
 import { getSeenComments, saveSeenComments } from '../../lib/mealLogStorage'
 import { getMealDisplayName } from '../../lib/mealPersonalLink'
 import MealCommentsView from './MealCommentsView'
@@ -34,6 +36,7 @@ function MealApp({ name, onLeave }: MealAppProps) {
   const [date, setDate] = useState(today)
   const [tab, setTab] = useState<Tab>('day')
   const [logs, setLogs] = useState<MealLog[] | null>(null)
+  const [targets, setTargets] = useState<MealTarget[]>([])
   const [loadFailed, setLoadFailed] = useState(false)
   const [seen, setSeen] = useState(() => getSeenComments(name))
   const [editing, setEditing] = useState<EditTarget | null>(null)
@@ -43,8 +46,9 @@ function MealApp({ name, onLeave }: MealAppProps) {
 
   const load = useCallback(async () => {
     try {
-      const latest = await fetchMealLogs(name)
+      const [latest, latestTargets] = await Promise.all([fetchMealLogs(name), fetchMealTargets(name)])
       setLogs(latest)
+      setTargets(latestTargets)
       setLoadFailed(false)
     } catch (error) {
       console.error('記録の取得に失敗しました', error)
@@ -99,6 +103,13 @@ function MealApp({ name, onLeave }: MealAppProps) {
     setTab('day')
   }
 
+  async function estimate(log: MealLog) {
+    setEstimatingDate(log.log_date)
+    const estimated = await updateNutrition(name, log)
+    setEstimatingDate((value) => (value === log.log_date ? null : value))
+    if (estimated) setLogs(estimated)
+  }
+
   async function handleSave(patch: MealLogPatch, label: string) {
     const previous = logsByDate.get(date)
     const saved = await saveMealPatch(name, date, patch)
@@ -110,12 +121,7 @@ function MealApp({ name, onLeave }: MealAppProps) {
     const textChanged = MEAL_TYPES.some(
       ({ key }) => key in patch && (patch[key] ?? null) !== (previous?.[key] ?? null),
     )
-    if (current && textChanged) {
-      setEstimatingDate(date)
-      const estimated = await updateNutrition(name, current)
-      setEstimatingDate((value) => (value === date ? null : value))
-      if (estimated) setLogs(estimated)
-    }
+    if (current && textChanged) await estimate(current)
   }
 
   async function handleReply(targetDate: string, reply: string | null) {
@@ -164,9 +170,14 @@ function MealApp({ name, onLeave }: MealAppProps) {
             logsByDate={logsByDate}
             unreadCount={unreadCount}
             estimating={estimatingDate === date}
+            target={targetOn(targets, date)}
             onSelectDate={setDate}
             onEdit={setEditing}
             onOpenComments={() => openTab('comments')}
+            onRetryNutrition={() => {
+              const log = logsByDate.get(date)
+              if (log) void estimate(log)
+            }}
           />
         )}
         {logs && tab === 'history' && (

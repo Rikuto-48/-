@@ -296,7 +296,9 @@
   right: 0;
   bottom: 0;
   left: 0;
-  -webkit-line-clamp: 1;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin: 0;
   padding: 4px 12px;
   background: rgba(0, 0, 0, 0.62);
@@ -321,35 +323,165 @@
   color: var(--lp-gold);
 }
 
-/* 背の低い画面では、説明の文字が切れるので+だけにする */
-@media (max-height: 640px) {
-  .ma-meal-plus span {
-    display: none;
-  }
-}
-
-.ma-nutrition {
+/* カロリーとPFC */
+.ma-panel {
   flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 6px;
-  padding: 6px 12px;
-  border-radius: 12px;
+  padding: 8px 12px 6px;
+  border-radius: 14px;
   background: var(--lp-bg-alt);
-  font-size: 12px;
 }
 
-.ma-nutrition b {
-  margin: 0 1px 0 3px;
-  font-size: 15px;
+.ma-panel-wait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.ma .ma-panel-wait button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #cfc094;
+  border-radius: 99px;
+  background: #fff;
+}
+
+.ma-panel.is-estimating > :not(.ma-panel-note) {
+  opacity: 0.45;
+}
+
+.ma-panel small {
+  font-size: 12px;
+  color: #6f6750;
+}
+
+.ma-panel-calories {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  line-height: 1.1;
+}
+
+.ma-rest b {
+  margin: 0 2px;
+  font-size: 18px;
   color: var(--lp-text-h);
 }
 
-.ma-nutrition small {
-  width: 100%;
+.ma-panel-calories .ma-rest b {
+  font-size: 30px;
+}
+
+.ma-rest.is-over,
+.ma-rest.is-over b {
+  color: #a5301a;
+}
+
+.ma-bar {
+  display: block;
+  height: 6px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #ddd2ad;
+}
+
+.ma-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--lp-gold-soft);
+}
+
+.ma-bar.is-over i {
+  background: #b3311a;
+}
+
+.ma-panel-items {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.ma-panel-items small {
+  display: block;
+}
+
+.ma-panel-items .ma-rest {
+  white-space: nowrap;
+}
+
+.ma-notice {
+  margin-top: 7px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ma-notice.is-warn {
+  background: #fbe3dc;
+  color: #8c2f1b;
+}
+
+.ma-notice.is-good {
+  background: #e3eed9;
+  color: #33591f;
+}
+
+.ma .ma-panel-note {
+  margin-top: 4px;
   font-size: 10.5px;
+  line-height: 1.3;
   color: #6f6750;
+}
+
+/* 背の低い画面でもスクロールなしに収める。コメントのお知らせは下の赤い数字で分かる */
+@media (max-height: 640px) {
+  .ma-meal-plus span,
+  .ma-day .ma-unread {
+    display: none;
+  }
+
+  .ma-day {
+    gap: 7px;
+  }
+
+  .ma-tile {
+    height: 52px;
+    padding-block: 4px;
+  }
+
+  .ma-tile-weight {
+    font-size: 19px;
+  }
+
+  .ma-meals {
+    grid-template: 1fr / repeat(4, 1fr);
+    gap: 7px;
+  }
+
+  .ma-meal-head {
+    padding: 5px 8px;
+  }
+
+  .ma-meal-text {
+    margin: 0 8px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .ma-meal.has-photo .ma-meal-text {
+    padding: 3px 8px;
+  }
+
+  .ma-meal-plus {
+    padding-bottom: 6px;
+  }
 }
 
 /* これまで */
