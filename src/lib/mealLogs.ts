@@ -124,6 +124,7 @@ export async function updateNutrition(name: string, log: MealLog): Promise<MealL
   try {
     const { data, error } = await client().functions.invoke('estimate-meal-nutrition', {
       body: {
+        name,
         breakfast: log.breakfast ?? '',
         lunch: log.lunch ?? '',
         dinner: log.dinner ?? '',

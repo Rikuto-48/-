@@ -1,16 +1,32 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { buildPersonalMealUrl, createPersonalMealName } from '../lib/mealPersonalLink'
+import { supabase } from '../lib/supabaseClient'
 import CopyButton from './CopyButton'
 
 function PersonalMealLinkForm() {
   const [displayName, setDisplayName] = useState('')
   const [personalName, setPersonalName] = useState<string | null>(null)
 
-  function handleSubmit(e: FormEvent) {
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!displayName.trim()) return
-    setPersonalName(createPersonalMealName(displayName))
+    if (!displayName.trim() || !supabase) return
+    setSaving(true)
+    setFailed(false)
+    setPersonalName(null)
+    const name = createPersonalMealName(displayName)
+    // 登録した名前だけが記録を使える。登録できなければ、使えないリンクを渡さないように出さない
+    const { error } = await supabase.from('meal_clients').insert({ name })
+    setSaving(false)
+    if (error) {
+      console.error('専用リンクの登録に失敗しました', error)
+      setFailed(true)
+      return
+    }
+    setPersonalName(name)
     setDisplayName('')
   }
 
@@ -26,10 +42,15 @@ function PersonalMealLinkForm() {
           maxLength={20}
           required
         />
-        <button type="submit" className="primary-button">
-          リンクを作る
+        <button type="submit" className="primary-button" disabled={saving}>
+          {saving ? '作っています...' : 'リンクを作る'}
         </button>
       </form>
+      {failed && (
+        <p className="form-error" role="alert">
+          リンクを作れませんでした。もう一度押してください。続くときは、SQL(0018)を実行したか確認してください。
+        </p>
+      )}
 
       {personalName && (
         <div className="meal-link-result">

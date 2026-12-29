@@ -229,16 +229,22 @@ function MealApp({ name, onLeave }: MealAppProps) {
           <div className="ma-help">
             <section>
               <h3>記録のしかた</h3>
-              <p>食べたものを押して、写真か文字を入れるだけです。体重だけ、1食だけの日でも大丈夫です。</p>
+              <p>写真か文字を入れるだけです。体重だけ、1食だけでも大丈夫です。</p>
             </section>
             <section>
               <h3>ホーム画面に置く</h3>
-              <p>LINEの中で開いているときは、先にSafariかChromeで開き直してください。</p>
+              <p>LINEで開いているときは、先にSafariかChromeで開き直してください。</p>
               <p>
                 <b>iPhone</b> 共有ボタン →「ホーム画面に追加」
               </p>
               <p>
                 <b>Android</b> 右上のメニュー →「ホーム画面に追加」
+              </p>
+            </section>
+            <section>
+              <h3>カロリーの計算</h3>
+              <p>
+                食事の文字だけをGoogleのAIに送って計算します。名前・写真・体重は送りません。食事の欄には、食べたものだけを書いてください。
               </p>
             </section>
             <section>

@@ -450,50 +450,6 @@
   color: #6f6750;
 }
 
-/* 背の低い画面でもスクロールなしに収める。コメントのお知らせは下の赤い数字で分かる */
-@media (max-height: 640px) {
-  .ma-meal-plus span,
-  .ma-day .ma-unread {
-    display: none;
-  }
-
-  .ma-day {
-    gap: 7px;
-  }
-
-  .ma-tile {
-    height: 52px;
-    padding-block: 4px;
-  }
-
-  .ma-tile-weight {
-    font-size: 19px;
-  }
-
-  .ma-meals {
-    grid-template: 1fr / repeat(4, 1fr);
-    gap: 7px;
-  }
-
-  .ma-meal-head {
-    padding: 5px 8px;
-  }
-
-  .ma-meal-text {
-    margin: 0 8px;
-    font-size: 13px;
-    line-height: 1.35;
-  }
-
-  .ma-meal.has-photo .ma-meal-text {
-    padding: 3px 8px;
-  }
-
-  .ma-meal-plus {
-    padding-bottom: 6px;
-  }
-}
-
 /* これまで */
 .ma-history {
   flex: 1;
@@ -908,4 +864,72 @@
   background: none;
   text-decoration: underline;
   color: #6f6750;
+}
+
+/* 背の低い画面でもスクロールなしに収める。コメントのお知らせは下の赤い数字で分かる */
+@media (max-height: 640px) {
+  .ma-meal-plus span,
+  .ma-day .ma-unread {
+    display: none;
+  }
+
+  .ma-day {
+    gap: 7px;
+  }
+
+  .ma-tile {
+    height: 52px;
+    padding-block: 4px;
+  }
+
+  .ma-tile-weight {
+    font-size: 19px;
+  }
+
+  .ma-meals {
+    grid-template: 1fr / repeat(4, 1fr);
+    gap: 7px;
+  }
+
+  .ma-meal-head {
+    padding: 5px 8px;
+  }
+
+  .ma-meal-text {
+    margin: 0 8px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .ma-meal.has-photo .ma-meal-text {
+    padding: 3px 8px;
+  }
+
+  .ma-meal-plus {
+    padding-bottom: 6px;
+  }
+
+  .ma-help {
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .ma-help section {
+    padding: 7px 12px;
+  }
+
+  .ma-help h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+
+  .ma-help p + p {
+    margin-top: 1px;
+  }
+
+  .ma .ma-leave {
+    min-height: 32px;
+  }
 }

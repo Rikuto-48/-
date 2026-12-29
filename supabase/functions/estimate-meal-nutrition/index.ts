@@ -1,8 +1,9 @@
 // 食事内容の自由記述テキストから、おおよそのカロリー・PFC(タンパク質・脂質・炭水化物)を
 // Google Gemini APIで推定するEdge Function。
 //
-// `/meal`の保存時にクライアントから直接呼ばれるため、ログイン不要の匿名呼び出しを許可する
-// (post-to-xとは異なり、Authorizationヘッダーによる認証チェックは行わない)。
+// `/meal`の保存時にクライアントから直接呼ばれるため、ログイン不要の匿名呼び出しを許可する。
+// 代わりに、管理画面で作った専用リンクの人かどうかを、データベースの
+// is_personal_meal_name(0018のSQL)で確かめる。
 // あくまで目安の推定値であり、精度を保証するものではない(表示側で注記する)。
 //
 // 事前準備(このリポジトリの外で行う):
@@ -89,6 +90,30 @@ async function estimateNutrition(apiKey: string, mealText: string): Promise<Nutr
   return parsed
 }
 
+// 登録した専用リンクの人だけがtrue。確かめられないときは使わせない
+async function isRegisteredName(name: unknown, requestKey: string | null): Promise<boolean> {
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = requestKey ?? Deno.env.get('SUPABASE_ANON_KEY')
+  if (typeof name !== 'string' || !name || !url || !key) return false
+
+  const res = await fetch(`${url}/rest/v1/rpc/is_personal_meal_name`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: key },
+    body: JSON.stringify({ p_name: name }),
+  })
+  if (!res.ok) {
+    console.error('専用リンクの確認に失敗しました', res.status)
+    return false
+  }
+  return (await res.json()) === true
+}
+
+const MAX_MEAL_LENGTH = 500
+
+function mealText(value: unknown): string {
+  return typeof value === 'string' ? value.trim().slice(0, MAX_MEAL_LENGTH) : ''
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -104,10 +129,14 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => null)
-    const breakfast = typeof body?.breakfast === 'string' ? body.breakfast.trim() : ''
-    const lunch = typeof body?.lunch === 'string' ? body.lunch.trim() : ''
-    const dinner = typeof body?.dinner === 'string' ? body.dinner.trim() : ''
-    const snack = typeof body?.snack === 'string' ? body.snack.trim() : ''
+    if (!(await isRegisteredName(body?.name, req.headers.get('apikey')))) {
+      return json({ error: '専用リンクから開いてください' }, 403)
+    }
+
+    const breakfast = mealText(body?.breakfast)
+    const lunch = mealText(body?.lunch)
+    const dinner = mealText(body?.dinner)
+    const snack = mealText(body?.snack)
 
     const sections = [
       breakfast && `朝食: ${breakfast}`,

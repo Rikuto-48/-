@@ -135,7 +135,8 @@ LINEリッチメニューや固定メッセージから `https://ikuma-app.verce
 `estimated_calories`/`estimated_protein`/`estimated_fat`/`estimated_carbs`に保存される。
 
 このEdge Functionはログイン不要の`/meal`ページから匿名で呼び出す必要があるため、
-`post-to-x`や`sync-instagram`とは異なりAuthorizationヘッダーによる認証チェックは行わない
+`post-to-x`や`sync-instagram`とは異なりAuthorizationヘッダーによる認証チェックは行わない。
+代わりに、管理画面で作って`meal_clients`に登録された専用リンクの人かを確かめる
 （APIキー自体はEdge Function側のシークレットとしてのみ保持し、クライアントには一切渡さない）。
 
 表示側には「あくまで目安であり、正確な値ではありません」という注記を必ず添えており、
