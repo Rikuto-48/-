@@ -5,7 +5,7 @@ import pathlib, sys
 CSS = """
 @page { size: A4; margin: 13mm 15mm; }
 * { box-sizing: border-box; }
-body { font-family: 'IPAPGothic','IPAexGothic','Hiragino Sans','Yu Gothic',sans-serif; font-size: 9.5pt; line-height: 1.55; color: #000; margin: 0; }
+body { font-family: 'IPAPGothic','IPAexGothic','Hiragino Sans','Yu Gothic',sans-serif; font-size: 9.5pt; line-height: 1.55; color: #000; margin: 0; padding: 0 .5mm; }
 h1 { font-size: 15pt; text-align: center; margin: 0 0 2mm; font-weight: bold; }
 h2 { font-size: 10.5pt; margin: 3.2mm 0 .8mm; break-after: avoid; }
 p { margin: .6mm 0; }
