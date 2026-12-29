@@ -37,18 +37,28 @@ function MealNutritionPanel({ log, target, isToday, estimating, onRetry }: MealN
   const photoOnly = MEAL_TYPES.some(({ key }) => log?.[`${key}_photo_url`] && !log[key])
 
   if (!eaten) {
+    // 計算が止まっていても、目標は見えるようにする
+    const goals = target && [
+      `${Math.round(target.calories).toLocaleString()}kcal`,
+      `タンパク質${Math.round(target.protein)}g`,
+      ...(target.fat ? [`脂質${Math.round(target.fat)}g`] : []),
+      ...(target.carbs ? [`炭水化物${Math.round(target.carbs)}g`] : []),
+    ]
     return (
-      <div className="ma-panel ma-panel-wait">
-        {estimating ? (
-          <span>カロリーとPFCを計算中...</span>
-        ) : (
-          <>
-            <span>カロリーとPFCを計算できませんでした</span>
-            <button type="button" onClick={onRetry}>
-              もう一度
-            </button>
-          </>
-        )}
+      <div className="ma-panel">
+        {goals && <p className="ma-goals">目標 {goals.join('・')}</p>}
+        <div className="ma-panel-wait">
+          {estimating ? (
+            <span>食べた量を計算中...</span>
+          ) : (
+            <>
+              <span>食べた量を計算できませんでした。記録は保存されています</span>
+              <button type="button" onClick={onRetry}>
+                もう一度
+              </button>
+            </>
+          )}
+        </div>
       </div>
     )
   }
