@@ -212,11 +212,9 @@ function calculateStreak(logDates: string[], fromDate: string): number {
 
 function MealLogPage() {
   const [linkName] = useState(() => readPersonalMealName(window.location.hash))
-  const [name, setName] = useState(() =>
+  const [name] = useState(() =>
     linkName && linkName !== 'invalid' ? linkName : getSavedMealLogName(),
   )
-  // 名前の欄に手で打っている途中で切り替わらないよう、開いたときの名前だけで決める
-  const [isPersonal] = useState(() => isPersonalMealName(name))
   const [logDate, setLogDate] = useState(todayLocalDate())
   const [mealTexts, setMealTexts] = useState(EMPTY_MEAL_TEXTS)
   const [mealPhotos, setMealPhotos] = useState(EMPTY_MEAL_FILES)
@@ -415,11 +413,6 @@ function MealLogPage() {
   async function openHistory() {
     setViewMode('history')
     setDone(false)
-
-    if (!name) {
-      setHistoryError('お名前を入力してから見てください。')
-      return
-    }
 
     if (!supabase) {
       setHistoryError('現在、記録を確認できません。時間をおいて再度お試しください。')
@@ -646,13 +639,40 @@ function MealLogPage() {
 
   if (linkName === 'invalid') {
     return (
-      <main className="lp meal-page">
+      <main className="lp meal-page meal-page-notice">
         <div className="meal-container">
           <h1 className="meal-title">リンクが正しくありません</h1>
           <p className="meal-lead">
             専用リンクが途中で切れているようです。
             <br />
             LINEに届いたリンクを、もう一度そのまま開いてください。
+          </p>
+        </div>
+      </main>
+    )
+  }
+
+  // 専用リンクの名前でないと保存も表示もできない(0016のSQL)ため、入力欄を出さずに案内する
+  if (!isPersonalMealName(name)) {
+    return (
+      <main className="lp meal-page meal-page-notice">
+        <div className="meal-container">
+          <h1 className="meal-title">
+            専用リンクから
+            <br />
+            開いてください
+          </h1>
+          <p className="meal-lead">
+            この記録ページは、
+            <br />
+            お一人ずつの専用リンクで使います。
+            <br />
+            LINEに届いたリンクを開いてください。
+          </p>
+          <p className="meal-lead">
+            届いていない方は、イクマのLINEに
+            <br />
+            「食事管理のリンク」と送ってください。
           </p>
         </div>
       </main>
@@ -681,20 +701,13 @@ function MealLogPage() {
         </button>
 
         <form className="meal-form" onSubmit={handleSubmit}>
-          {isPersonal ? (
-            <div className="meal-personal">
-              <p className="meal-personal-name">{getMealDisplayName(name)}さん専用のページです</p>
-              <p className="meal-personal-note">このページのリンクは、他の人に送らないでください。</p>
-              <button type="button" className="meal-personal-leave" onClick={leavePersonalPage}>
-                本人ではない方はこちら
-              </button>
-            </div>
-          ) : (
-            <label className="meal-field">
-              お名前(LINE表示名など)
-              <input value={name} onChange={(e) => setName(e.target.value)} required />
-            </label>
-          )}
+          <div className="meal-personal">
+            <p className="meal-personal-name">{getMealDisplayName(name)}さん専用のページです</p>
+            <p className="meal-personal-note">このページのリンクは、他の人に送らないでください。</p>
+            <button type="button" className="meal-personal-leave" onClick={leavePersonalPage}>
+              本人ではない方はこちら
+            </button>
+          </div>
 
           <label className="meal-field">
             日付

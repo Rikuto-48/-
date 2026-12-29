@@ -1533,3 +1533,9 @@ button.meal-back-link {
   margin-top: 10px;
   font-size: 13px;
 }
+
+/* 案内だけの短い画面でも、背景が途中で切れないようにする */
+.meal-page-notice {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
