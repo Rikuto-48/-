@@ -53,14 +53,18 @@ function MealNutritionPanel({ log, target, isToday, estimating, onRetry }: MealN
     )
   }
 
-  if (!target && eaten.calories === 0) return null
-
   const notice = target && !estimating ? noticeFor(log, target, isToday) : null
   const items = [
     { label: 'タンパク質', eaten: eaten.protein, target: target?.protein ?? null },
     { label: '脂質', eaten: eaten.fat, target: target?.fat ?? null },
     { label: '炭水化物', eaten: eaten.carbs, target: target?.carbs ?? null },
   ]
+
+  let note = 'AIの目安です。ずれることがあります'
+  if (estimating) note = '計算中です...'
+  else if (photoOnly) note = '写真だけの食事は入っていません。文字も書くと計算されます'
+  else if (eaten.calories === 0) note = '食べたものを文字で書くと、ここに数字が出ます'
+  else if (!target) note = 'AIの目安です。目標が決まると「あと何g」が出ます'
 
   return (
     <div className={`ma-panel${estimating ? ' is-estimating' : ''}`}>
@@ -104,13 +108,7 @@ function MealNutritionPanel({ log, target, isToday, estimating, onRetry }: MealN
           {notice.text}
         </p>
       )}
-      <p className="ma-panel-note">
-        {estimating
-          ? '計算し直しています...'
-          : photoOnly
-            ? '写真だけの食事は入っていません。文字も書くと計算されます'
-            : 'AIの目安です。ずれることがあります'}
-      </p>
+      <p className="ma-panel-note">{note}</p>
     </div>
   )
 }
